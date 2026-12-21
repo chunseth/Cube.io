@@ -25,14 +25,22 @@ export function identifyCase(
   }
 }
 export function executionSetup(item: Case, previous = "") {
-  const signature = bundledById.get(item.id)?.signature;
-  const bases = [
+  const bundled = bundledById.get(item.id);
+  const signature = bundled?.signature;
+  const verified = [
     ...new Set([item.setup, ...(item.setups ?? []).map((s) => s.moves)]),
   ].filter(
     (s) => !!s.trim() && !!signature && verifySetup(s, item.type, signature),
   );
-  if (!bases.length)
+  if (!verified.length)
     throw new Error("This case needs a verified setup scramble.");
+  // S and E slices are awkward to scramble with, so never serve them. A custom
+  // case whose only setups use them falls back to the bundled bank.
+  const withoutSlices = (moves: string[]) =>
+    moves.filter((s) => !/[SE]/.test(s));
+  let bases = withoutSlices(verified);
+  if (!bases.length)
+    bases = withoutSlices((bundled?.setups ?? []).map((s) => s.moves));
   const withAuf = (base: string, auf: string) => {
     const tokens = base.trim().split(/\s+/);
     const last = tokens[tokens.length - 1];

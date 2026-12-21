@@ -31,7 +31,7 @@ Each setup has a stable ID, case ID, source URL, source name, kind, executable m
 | `published` |    78 | Explicit SpeedCubeDB setup moves. These are also the default diagram setups.                                                                       |
 | `inverse`   |   469 | Alternative setups derived locally by inverting a source algorithm after closing its final cube rotation. `derivedFrom` identifies that algorithm. |
 
-The 4,735 records retain separate provenance when two sources give the same moves. The trainer deduplicates identical executable strings and adds a random U alignment. It does not require a scramble to be the inverse of the selected solution algorithm.
+The 4,735 records retain separate provenance when two sources give the same moves. The trainer deduplicates identical executable strings and adds a random U alignment. Setups containing S or E slice moves stay in the catalog but are never served as trainer scrambles. It does not require a scramble to be the inverse of the selected solution algorithm.
 
 OLL verification checks the last-layer **orientation pattern** and solved F2L, ignoring last-layer permutation. Solving an OLL need only orient the last layer while preserving F2L. The resulting PLL can vary. PLL verification additionally requires an oriented last layer and the claimed permutation, allowing initial and final U alignment. Whole-cube rotations are normalized using centers. Solved/skip states are not mislabeled as one of the 78 non-skip cases.
 
