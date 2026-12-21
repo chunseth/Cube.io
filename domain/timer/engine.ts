@@ -1,4 +1,5 @@
-import { Penalty } from "../models";
+import { formatTime } from "../statistics";
+import { Penalty, Preferences } from "../models";
 export const HOLD_MS = 500;
 export const GESTURE_LOCK_MS = 150;
 export type TimerTouchIntent = "pending" | "hold" | "swipe";
@@ -16,3 +17,20 @@ export const inspectionPenalty = (elapsed: number): Penalty =>
   elapsed >= 17000 ? "DNF" : elapsed >= 15000 ? "+2" : "none";
 export type TimerPhase =
   "idle" | "holding" | "ready" | "inspection" | "running" | "result";
+
+export function runningTime(ms: number, mode: Preferences["runningDisplay"]) {
+  if (mode === "hidden") return "•••";
+  const time = formatTime(ms);
+  if (mode === "seconds") return time.split(".")[0];
+  if (mode === "tenths") return time.slice(0, -1);
+  return time;
+}
+export function releaseAction(
+  phase: TimerPhase,
+  inspectionEnabled: boolean,
+  inspecting: boolean,
+) {
+  if (phase !== "holding" && phase !== "ready") return "ignore";
+  if (inspectionEnabled && !inspecting) return "inspect";
+  return phase === "ready" ? "start" : "cancel";
+}

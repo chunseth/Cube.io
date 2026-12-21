@@ -5,3 +5,5 @@ dist-ios/
 .test-build/
 *.log
 .DS_Store
+
+generated/

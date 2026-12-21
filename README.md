@@ -1,12 +1,12 @@
 # Cube.io
 
-An iOS and iPadOS app for iPhone and iPad: an offline-first Expo / React Native practice app for intermediate 3×3 cubers. The implementation follows the referenced “Discuss App Goals Architecture Content” plan and PRD.
+An iOS and iPadOS app for iPhone and iPad: an offline-first Expo / React Native timer for multiple puzzles with dedicated 3×3 last-layer trainers.
 
 ## iPhone and iPad layouts
 
-The package supports iOS and iPadOS (`ios.supportsTablet: true`), portrait and landscape, and resizable iPad multitasking windows. Layouts respond to available window width: compact phone spacing, two-column phone case grids, three-column iPad grids, and four columns on larger iPad windows. The timer places previews beside the clock in landscape; dialogs use centered panels on iPad and safe-area-aware bottom sheets on phones.
+The package supports iOS and iPadOS (`ios.supportsTablet: true`), portrait and landscape. The iOS build requests full screen to enable optional portrait lock, which limits iPad Split View. Layouts respond to available window width: compact phone spacing, two-column phone case grids, three-column iPad grids, and four columns on larger iPad windows. The timer places previews beside the clock in landscape; dialogs use centered panels on iPad and safe-area-aware bottom sheets on phones.
 
-Validate on 320, 375, 390, and 430-point phone widths and 768, 820, 1024, and 1366-point iPad widths, including rotation, Split View, larger text, and the keyboard. An Expo iOS export is a JavaScript bundle; App Store distribution still requires a signed native build.
+Validate on 320, 375, 390, and 430-point phone widths and 768, 820, 1024, and 1366-point iPad widths, including rotation, larger text, and the keyboard. An Expo iOS export is a JavaScript bundle; App Store distribution still requires a signed native build.
 
 ## SDK upgrade status
 
@@ -42,14 +42,16 @@ The site uses plain HTML and CSS with local assets and no build step. Keep GitHu
 
 ## Implemented
 
-- Four working tabs: Timer, Train, Algorithms, Progress.
+- Five tabs include Timer, Session, Train, Algorithms and Progress.
 - Dark theme with blue accents and white text, bundled Inter UI font and Share Tech Mono timer font.
-- Timestamp-based timer; 500 ms red-to-green preparation, release to start, touch anywhere to stop. Active solves clear the UI.
+- Timestamp-based timer; adjustable red-to-green preparation (500 ms by default), release to start, touch anywhere to stop. Active solves clear the UI.
 - After 150 ms of a red hold, the contact locks to timer preparation. Later movement cannot trigger a swipe or cancel readiness; swipes that start before that boundary still work normally.
-- Optional inspection with 8/12 second visual, haptic and spoken cues; +2 at 15 seconds and DNF at 17. A hold/release begins inspection; a second hold/release starts the solve.
-- Directional swipes: left refreshes scramble, right confirms deletion, down enters Stackmat time, up opens penalties and (only for manual entries) editing.
-- Local random-state scramble generation using the existing vendored cubejs solver. Normal scrambles use white on top and green in front. Cube preview reflects the scramble; manual horizontal drag rotates the cube smoothly, with optional quarter-turn buttons.
-- Session create/rename/delete/switch; session-isolated solves and stats. Numeric entry accepts seconds and minutes.
+- Optional inspection with 8/12 second visual, haptic and spoken cues; +2 at 15 seconds and DNF at 17. Tap to inspect, then hold until green and release to start the solve.
+- Directional swipes: right refreshes the scramble, left confirms deletion, down enters Stackmat time, up opens penalties and (only for manual entries) editing.
+- Use + on Timer or New session in either session list to pick an event. Sessions follow most recent use across restarts. Session holds individual results, splits, comments and penalties. Tap the timer statistics for current and best results.
+- The first-run tutorial includes a live practice clock and session creation. Replay it from Timer settings. Choose OLL and PLL levels together or mark individual cases in Algorithms. Open the built-in practice sessions via Train or the session list, or create additional OLL and PLL trainers.
+- Timer settings include live precision, clock size and color, small decimals, one to four phases, post-solve review, haptics, inspection voice and direction, keep-awake, portrait lock, scramble text size, vivid diagrams, panel visibility and a local background photo. On web, hold and release Space to time a solve and press Escape to cancel.
+- iOS requests the system review sheet after 100 successful full-puzzle solves across sessions, once per installation. DNF and training attempts are excluded. Apple controls presentation.
 - Pure statistics: single, Mo3, Ao5, Ao12, Ao100, best possible Ao5. DNF and +2 are included in calculations. Trimming uses 5% rounded up on each side. The statistics sheet remembers when a session has first reached five solves.
 - SQLite on native, browser storage on web, serialized persistence with error visibility and retry. Native sessions/solves use relational tables; training/content/preferences currently use a versioned JSON state record. Existing `cubeio.timer.v1` data migrates without deleting the old copy.
 - Complete sourced catalog: 57 OLL and 21 PLL cases, 411 distinct built-in algorithms, 4,188 J Perm trainer scrambles, 78 SpeedCubeDB published setups, and 469 derived alternative setups. Every setup preserves F2L and matches its case. OLL is grouped by shape; PLL by permutation name.
@@ -61,6 +63,14 @@ The site uses plain HTML and CSS with local assets and no build step. Keep GitHu
 - Recognition uses the verified scramble bank: four-sided diagrams in full view, locked 3D cubes in two-sided mode, OLL diagram choices and PLL names, immediate correction, and timed attempts. After an answer, the next question is chosen from available cases of the same type.
 - Deterministic daily OLL/PLL persisted by local calendar date; midnight refresh and foreground refresh; 20/8 distinct-case suppression where possible.
 - Session and global milestones, training PBs, learned percentages, skippable knowledge onboarding with group selection and authored case diagrams.
+
+## Offline practice scrambles
+
+Install dependencies with Node 22.3+ and npm. The postinstall script builds the offline puzzle engine and icon paths into the ignored generated directory. Run `npm run postinstall` again after changing the puzzle scripts. This adds native dependencies, so rebuild development clients and distribution binaries.
+
+[The cubing.js scramble API](https://js.cubing.net/cubing/scramble/) supplies the event-specific generators. A local WebView runs its bundled worker and WebAssembly on iOS. No puzzle data is sent to a server. The app checks short states, including the specific 2×2, Skewb, Pyraminx and Square-1 limits in [Regulation 4b3](https://www.worldcubeassociation.org/regulations/#4b3). Event symbols come from [cubing/icons](https://github.com/cubing/icons). Settings includes source and license information.
+
+These are practice sessions. Use the [current official WCA scramble program](https://www.worldcubeassociation.org/regulations/scrambles) for competitions. FTO is available as an additional puzzle. Fewest Moves and Multi-Blind use the elapsed-time timer with one scramble per attempt, without competition-specific scoring.
 
 ## Achievements
 
@@ -87,7 +97,7 @@ Use `npm run catalog:build` to regenerate bundled content and diagrams from the 
 
 ## Verification
 
-The automated tests cover averages/trimming/DNF/+2 and rounding, manual time parsing, inspection boundaries, best-possible averages, achievements, deterministic daily selection/suppression, cube projection, SQLite constraints/cascade deletion, every last-layer setup at every U alignment, all 411 algorithms, independent source diagrams, case identification, semantic imports, catalog migration and SVG image mappings. Browser interaction checks cover startup, hold/release/stop, manual minute entry, swipe actions, penalties, persistence, case editing, execution/AUF variation, and two-sided recognition with immediate correction and rotation unlock. Web and iOS JavaScript exports both succeed. Native runtime verification remains outstanding because the available simulator controls did not reliably accept input.
+The automated tests cover averages/trimming/DNF/+2 and rounding, manual time parsing, inspection boundaries, best-possible averages, achievements, deterministic daily selection/suppression, cube projection, SQLite constraints/cascade deletion, every last-layer setup at every U alignment, all 411 algorithms, independent source diagrams, case identification, semantic imports, catalog migration and SVG image mappings. Browser interaction checks cover startup, hold/release/stop, manual minute entry, swipe actions, penalties, persistence, case editing, execution/AUF variation, and two-sided recognition with immediate correction and rotation unlock. Web and iOS JavaScript exports both succeed. Expo Go startup and the tutorial have been checked on iPhone and iPad simulators. Test physical interactions before release.
 
 An iOS export verifies bundling; it does not replace simulator or physical-device testing.
 
@@ -97,6 +107,6 @@ An iOS export verifies bundling; it does not replace simulator or physical-devic
 - Longer-session database migration/persistence and performance testing. Training tables can be normalized as usage grows.
 - Solve/attempt data backup and restore; the current JSON export is for authored case content only.
 - App icons, accessibility polish, release metadata, signing, privacy review and App Store submission.
-- No accounts, cloud, analytics, hardware integration, other puzzles, F2L, tutorials, leaderboards or monetization were added. The donation item is intentionally inactive.
+- No accounts, cloud, analytics, hardware integration, F2L, leaderboards or monetization were added.
 
 Inspection timing reference: [WCA Regulations](https://www.worldcubeassociation.org/regulations/).

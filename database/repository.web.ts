@@ -1,7 +1,7 @@
 import {
   DEFAULT_SESSION_NAME,
   ensurePracticeSessions,
-  normalizeDefaultSession,
+  orderSessions,
 } from "../domain/sessions";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Store } from "../domain/models";
@@ -56,7 +56,10 @@ export async function loadStore(): Promise<Store> {
     return {
       ...saved,
       cases: mergeBundledCases(saved.cases),
-      sessions: ensurePracticeSessions(saved.sessions),
+      sessions: orderSessions(
+        ensurePracticeSessions(saved.sessions),
+        saved.activeSessionId,
+      ),
     };
   }
   const legacy = await AsyncStorage.getItem("cubeio.timer.v1");
@@ -76,7 +79,10 @@ export async function loadStore(): Promise<Store> {
       initial.activeSessionId = old.activeSessionId;
     }
   }
-  initial.sessions = ensurePracticeSessions(initial.sessions);
+  initial.sessions = orderSessions(
+    ensurePracticeSessions(initial.sessions),
+    initial.activeSessionId,
+  );
   return initial;
 }
 let queue: Promise<void> = Promise.resolve();

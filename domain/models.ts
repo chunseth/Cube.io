@@ -6,6 +6,7 @@ export type Solve = {
   createdAt: number;
   source: "timer" | "manual";
   comment?: string;
+  phasesMs?: number[];
   penalty: Penalty;
 };
 export type Session = {
@@ -58,6 +59,25 @@ export type Preferences = {
   haptics: boolean;
   sound: boolean;
   onboarding: boolean;
+  tutorialSeen?: boolean;
+  reviewRequested?: boolean;
+  holdMs?: number;
+  phaseCount?: number;
+  runningDisplay?: "full" | "tenths" | "seconds" | "hidden";
+  inspectionUp?: boolean;
+  confirmTime?: boolean;
+  keepAwake?: boolean;
+  portrait?: boolean;
+  background?: string;
+  backgroundOpacity?: number;
+  timerColor?: string;
+  timerSize?: number;
+  scrambleSize?: number;
+  bright?: boolean;
+  hidePreview?: boolean;
+  hideStats?: boolean;
+  smallDecimals?: boolean;
+  twoLookPrompted?: string[];
 };
 export type Store = {
   sessions: Session[];

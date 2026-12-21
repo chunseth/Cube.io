@@ -16,7 +16,9 @@ import * as Clipboard from "expo-clipboard";
 import { Penalty, Solve, Store } from "../domain/models";
 import { moveSolve, selectSolves, solveTitle } from "../domain/solveList";
 import { best, formatTime } from "../domain/statistics";
-import { CubeNet } from "./CubePreview";
+import { PuzzlePreview } from "./Puzzle";
+import { SessionPicker } from "./SessionPicker";
+import { eventOf, events } from "../domain/events";
 import { Button, Sheet } from "./common";
 import { color, ui } from "./theme";
 import { useResponsiveLayout } from "./responsive";
@@ -26,8 +28,6 @@ const dateText = (date: number) =>
     dateStyle: "medium",
     timeStyle: "short",
   });
-const eventText = (event?: string) =>
-  !event || event === "333" ? "3×3 Cube" : event;
 export function SessionScreen({
   store,
   update,
@@ -94,7 +94,7 @@ export function SessionScreen({
   };
   const solveText = () =>
     solve && owner
-      ? `${solveTitle(solve)}\n${eventText(owner.event)} · ${dateText(solve.createdAt)}\nScramble: ${solve.scramble}\nSession: ${owner.name}${solve.comment ? `\nComment: ${solve.comment}` : ""}`
+      ? `${solveTitle(solve)}\n${events[eventOf(owner)]} · ${dateText(solve.createdAt)}\nScramble: ${solve.scramble}\nSession: ${owner.name}${solve.comment ? `\nComment: ${solve.comment}` : ""}`
       : "";
   const action = async (kind: "copy" | "share") => {
     Keyboard.dismiss();
@@ -153,9 +153,11 @@ export function SessionScreen({
                     color={color.accent}
                   />
                 </Pressable>
-                <Text style={[ui.subtitle, { marginTop: 8 }]}>
-                  {eventText(session.event)}
-                </Text>
+                {session.name !== events[eventOf(session)] && (
+                  <Text style={[ui.subtitle, { marginTop: 8 }]}>
+                    {events[eventOf(session)]}
+                  </Text>
+                )}
                 <Text style={ui.subtitle}>
                   Created{" "}
                   {session.createdAt
@@ -238,19 +240,11 @@ export function SessionScreen({
         )}
       />
       {panel === "sessions" && (
-        <Sheet title="Choose session" onClose={() => setPanel(null)}>
-          {store.sessions.map((s) => (
-            <View key={s.id} style={{ marginBottom: 10 }}>
-              <Button
-                title={`${s.name}${s.id === session.id ? " ✓" : ""}`}
-                onPress={() => {
-                  update((state) => ({ ...state, activeSessionId: s.id }));
-                  setPanel(null);
-                }}
-              />
-            </View>
-          ))}
-        </Sheet>
+        <SessionPicker
+          store={store}
+          update={update}
+          close={() => setPanel(null)}
+        />
       )}
       {panel === "filter" && (
         <Sheet title="Filter & sort" onClose={() => setPanel(null)}>
@@ -298,17 +292,23 @@ export function SessionScreen({
       {solve && owner && (
         <Sheet title={solveTitle(solve)} closeLabel="Done" onClose={close}>
           <View>
-            <Text style={ui.subtitle}>{eventText(owner.event)}</Text>
+            <Text style={ui.subtitle}>{events[eventOf(owner)]}</Text>
             <Text style={ui.subtitle}>{dateText(solve.createdAt)}</Text>
+            {solve.phasesMs && (
+              <Text style={[ui.text, { marginTop: 12 }]}>
+                Splits · {solve.phasesMs.map(formatTime).join("  /  ")}
+              </Text>
+            )}
             <Text style={[ui.label, { marginTop: 24 }]}>SCRAMBLE</Text>
             <Text selectable style={[ui.text, { lineHeight: 25 }]}>
               {solve.scramble}
             </Text>
-            <Text style={[ui.label, { marginTop: 24 }]}>CUBE STATE</Text>
+            <Text style={[ui.label, { marginTop: 24 }]}>SCRAMBLE PREVIEW</Text>
             <View style={[ui.card, { alignItems: "center" }]}>
-              <CubeNet
+              <PuzzlePreview
+                event={eventOf(owner)}
+                bright={store.preferences.bright}
                 notation={solve.scramble}
-                whiteTop
                 size={Math.min(300, layout.width - layout.padding * 2 - 42)}
               />
             </View>
@@ -391,7 +391,9 @@ export function SessionScreen({
             {moving && (
               <View style={{ gap: 10, marginTop: 14 }}>
                 {store.sessions
-                  .filter((s) => s.id !== owner.id)
+                  .filter(
+                    (s) => s.id !== owner.id && eventOf(s) === eventOf(owner),
+                  )
                   .map((s) => (
                     <Button
                       key={s.id}
@@ -403,9 +405,11 @@ export function SessionScreen({
                       }}
                     />
                   ))}
-                {store.sessions.length < 2 && (
+                {!store.sessions.some(
+                  (s) => s.id !== owner.id && eventOf(s) === eventOf(owner),
+                ) && (
                   <Text style={ui.subtitle}>
-                    Create another session from the timer first.
+                    Create another session for this event first.
                   </Text>
                 )}
               </View>

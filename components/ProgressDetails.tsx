@@ -2,19 +2,22 @@ import { Text, View } from "react-native";
 import { AverageRecord } from "../domain/progress";
 import { formatAverage, resultMs } from "../domain/statistics";
 import { solveTitle } from "../domain/solveList";
-import { CubeNet } from "./CubePreview";
+import { PuzzlePreview } from "./Puzzle";
+import { EventId } from "../domain/events";
 import { Sheet } from "./common";
 import { color, ui } from "./theme";
 
 export function ProgressDetails({
   record,
   window,
-  practice,
+  event,
+  bright,
   onClose,
 }: {
   record: AverageRecord;
   window: number;
-  practice: boolean;
+  event: EventId;
+  bright?: boolean;
   onClose: () => void;
 }) {
   const title =
@@ -54,9 +57,10 @@ export function ProgressDetails({
             {record.entries[0].solve.scramble}
           </Text>
           <View style={{ alignItems: "center" }}>
-            <CubeNet
+            <PuzzlePreview
               notation={record.entries[0].solve.scramble}
-              whiteTop={!practice}
+              event={event}
+              bright={bright}
               size={250}
             />
           </View>

@@ -47,7 +47,8 @@ export function CaseImage({
     }
   }, [setup]);
   const xml = useMemo(
-    () => caseDiagramSVG(state, oll, imageId),
+    () =>
+      caseDiagramSVG(state, oll, imageId).replace(/ data-facelet="\d+"/g, ""),
     [state, oll, imageId],
   );
   return (
@@ -169,13 +170,26 @@ export function CubeNet({
   notation,
   whiteTop = true,
   size = 240,
+  bright = false,
 }: {
   notation: string;
   whiteTop?: boolean;
   size?: number;
+  bright?: boolean;
 }) {
   const state = useMemo(() => cubeState(notation), [notation]);
-  const palette = whiteTop ? scrambleColors : colors;
+  const palette: Record<string, string> = bright
+    ? {
+        U: whiteTop ? "#ffffff" : "#ffeb00",
+        D: whiteTop ? "#ffeb00" : "#ffffff",
+        R: whiteTop ? "#ff2437" : "#ff8300",
+        L: whiteTop ? "#ff8300" : "#ff2437",
+        F: "#00ed70",
+        B: "#1684ff",
+      }
+    : whiteTop
+      ? scrambleColors
+      : colors;
   if (!state)
     return <Text style={ui.error}>This case needs a valid cube setup.</Text>;
   const faces = [

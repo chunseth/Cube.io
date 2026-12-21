@@ -59,6 +59,20 @@ test("existing SQLite data migrates, comments survive restart, and solves move i
   try {
     let store = await repository.loadStore();
     assert.equal(store.sessions[0].createdAt, 1000);
+    const { activateSession } = require("../scripts/load-domain.cjs")(
+      "sessions",
+    );
+    store = activateSession(
+      activateSession(store, "pll-practice"),
+      "oll-practice",
+    );
+    await repository.saveStore(store);
+    store = await repository.loadStore();
+    assert.deepEqual(
+      store.sessions.map((s) => s.id),
+      ["oll-practice", "pll-practice", "main"],
+    );
+    assert.equal(store.activeSessionId, "oll-practice");
     store = {
       ...store,
       sessions: store.sessions.map((s) => ({
@@ -66,6 +80,7 @@ test("existing SQLite data migrates, comments survive restart, and solves move i
         solves: s.solves.map((x) => ({
           ...x,
           comment: "Saved comment",
+          phasesMs: [4200, 5800],
           penalty: "+2",
         })),
       })),
@@ -75,6 +90,10 @@ test("existing SQLite data migrates, comments survive restart, and solves move i
     await repository.saveStore(store);
     store = await repository.loadStore();
     assert.equal(store.sessions.find((s) => s.id === "main").solves.length, 0);
+    assert.deepEqual(
+      store.sessions.find((s) => s.id === "pll-practice").solves[0].phasesMs,
+      [4200, 5800],
+    );
     assert.equal(
       store.sessions.find((s) => s.id === "pll-practice").solves[0].comment,
       "Saved comment",

@@ -1,6 +1,6 @@
 # EAS builds for iPhone and iPad
 
-The project is linked to [@esht/cube-io](https://expo.dev/accounts/esht/projects/cube-io), project ID `7344e141-a3ad-4d1e-a7e0-b8afdd0e053b`. Its Apple bundle identifier is `com.sethchun.cubeio`. The npm commands use EAS CLI 25.3.0 through `npx`, so a global CLI installation is optional.
+The project is linked to [@esht/cube-io](https://expo.dev/accounts/esht/projects/cube-io), project ID `7344e141-a3ad-4d1e-a7e0-b8afdd0e053b`. Its Apple bundle identifier is `com.sethchun.cubeio`. The npm commands use EAS CLI 28.5.0 through `npx`, so a global CLI installation is optional.
 
 ## Build profiles
 
@@ -14,11 +14,11 @@ The project is linked to [@esht/cube-io](https://expo.dev/accounts/esht/projects
 
 All profiles use Node 24.14.1. EAS selects its SDK-compatible iOS build image. Development profiles use `expo-dev-client`; after installing a development build, run `npx expo start --dev-client` to connect it to the local app source.
 
-App version `0.1.0` is explicit in `app.json`. Build numbers are managed remotely by EAS. Update the app version deliberately for future releases; production builds increment the native build number automatically.
+App version `0.1.2` is explicit in `app.json`. Build numbers are managed remotely by EAS. Update the app version deliberately for future releases; production builds increment the native build number automatically.
 
 ## First device build and signing
 
-Sign in with `npx eas-cli@25.3.0 login` if needed. Run `npm run eas:configure` to repeat the iOS configuration check. The first physical-device build asks for Apple Developer signing information and can generate or reuse certificates and provisioning profiles. Internal distribution also requires registering the test devices; use `npx eas-cli@25.3.0 device:create` before building a device preview. Simulator profiles do not require Apple signing credentials.
+Sign in with `npx eas-cli@28.5.0 login` if needed. Run `npm run eas:configure` to repeat the iOS configuration check. The first physical-device build asks for Apple Developer signing information and can generate or reuse certificates and provisioning profiles. Internal distribution also requires registering the test devices; use `npx eas-cli@28.5.0 device:create` before building a device preview. Simulator profiles do not require Apple signing credentials.
 
 The app keeps the same bundle identifier across profiles. Installing a device preview or development client can replace another installed Cube.io build.
 

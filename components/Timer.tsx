@@ -1,8 +1,22 @@
 import { Ionicons } from "@expo/vector-icons";
-import { DEFAULT_SESSION_NAME } from "../domain/sessions";
+import {
+  eventOf,
+  events,
+  trainer,
+  usesInspection,
+  successfulSolves,
+} from "../domain/events";
+import { bestAverageRecord } from "../domain/progress";
+import { puzzleRequest } from "../domain/scrambles/bridge";
+import { PuzzlePreview, EventIcon } from "./Puzzle";
+import { SessionPicker } from "./SessionPicker";
+import { backgroundUri } from "./background";
+import * as StoreReview from "expo-store-review";
+import { useKeepAwake } from "expo-keep-awake";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Alert,
+  Image,
+  Platform,
   AppState,
   ScrollView,
   useWindowDimensions,
@@ -27,22 +41,20 @@ import {
 } from "../domain/statistics";
 import {
   HOLD_MS,
+  runningTime,
+  releaseAction,
   inspectionPenalty,
   TimerPhase,
   TimerTouchIntent,
   timerTouchIntent,
 } from "../domain/timer/engine";
 import {
-  generate3x3Scramble,
-  getInitial3x3Scramble,
-} from "../domain/scrambles/scrambleService";
-import {
   executionSetup,
   identifyCase,
   knownPracticeSetup,
 } from "../domain/content";
-import { Button, Sheet, Stat } from "./common";
-import { CubeNet } from "./CubePreview";
+import { Button, Sheet } from "./common";
+
 import { color, ui } from "./theme";
 import { RecordScroll } from "../domain/achievements";
 import { RecordTicker } from "./Achievements";
@@ -58,13 +70,19 @@ type Props = {
   record?: RecordScroll | null;
   onRecordComplete?: (id: string) => void;
   onSettings: () => void;
+  onLevels?: () => void;
+  blocked?: boolean;
 };
-const protectedSessionIds = new Set(["main", "oll-practice", "pll-practice"]);
-const sessionMenuRank: Record<string, number> = {
-  main: 0,
-  "oll-practice": 1,
-  "pll-practice": 2,
-};
+// A trip to Session or Progress should not invalidate a scramble in hand.
+// Solves and case edits produce fresh references, so obsolete entries expire.
+const pendingScrambles = new WeakMap<
+  Store["sessions"][number],
+  { moves: string; learned: string[]; cases: Case[] }
+>();
+function Awake() {
+  useKeepAwake();
+  return null;
+}
 export function Timer({
   store,
   update,
@@ -77,6 +95,8 @@ export function Timer({
   record,
   onRecordComplete,
   onSettings,
+  onLevels,
+  blocked,
 }: Props) {
   const { height: windowHeight } = useWindowDimensions();
   const [viewport, setViewport] = useState({
@@ -84,7 +104,9 @@ export function Timer({
     height: windowHeight - 140,
   });
   const landscape = viewport.width > viewport.height * 1.35;
-  const panelHeight = Math.min(180, Math.max(100, viewport.height * 0.23));
+  const panelHeight = landscape
+    ? Math.max(78, Math.min(160, (viewport.height - 92) / 2))
+    : Math.min(180, Math.max(108, viewport.height * 0.23));
   const [cubeWidth, setCubeWidth] = useState(180);
   const session =
     store.sessions.find(
@@ -94,18 +116,12 @@ export function Timer({
           ? `${training.type.toLowerCase()}-practice`
           : store.activeSessionId),
     ) ?? store.sessions[0];
-  const practiceType = training
-    ? null
-    : session.id === "oll-practice"
-      ? "OLL"
-      : session.id === "pll-practice"
-        ? "PLL"
-        : null;
-  const sessionsForMenu = [...store.sessions].sort((a, b) => {
-    const rankDifference =
-      (sessionMenuRank[a.id] ?? 3) - (sessionMenuRank[b.id] ?? 3);
-    return rankDifference || a.name.localeCompare(b.name);
-  });
+  const prefs = store.preferences;
+  const event = eventOf(session);
+  const practiceType = training ? null : trainer(event);
+  const inspect = prefs.inspection && !training && usesInspection(event);
+  const panelCount = Number(!prefs.hidePreview) + Number(!prefs.hideStats);
+  const room = landscape && panelCount > 0;
   const [phase, setPhase] = useState<TimerPhase>("idle");
   const phaseRef = useRef<TimerPhase>("idle");
   const setTimerPhase = (p: TimerPhase) => {
@@ -114,18 +130,17 @@ export function Timer({
   };
   const [elapsed, setElapsed] = useState(0),
     [inspection, setInspection] = useState(0);
-  const [scramble, setScramble] = useState(() => {
-    if (training) return executionSetup(training);
-    return (
-      (practiceType &&
-        knownPracticeSetup(store.cases, store.learned, practiceType)) ||
-      getInitial3x3Scramble()
-    );
-  });
+  const phaseCount = prefs.phaseCount ?? 1;
+  const [splits, setSplits] = useState<number[]>([]);
+  const [scrambleHeight, setScrambleHeight] = useState(90);
+  const [scramble, setScramble] = useState("");
+  const [generation, setGeneration] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [reviewId, setReviewId] = useState("");
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<
     | "sessions"
-    | "session-edit"
+    | "create"
     | "stats"
     | "cube"
     | "entry"
@@ -133,14 +148,7 @@ export function Timer({
     | "delete"
     | null
   >(null);
-  const [deleteTarget, setDeleteTarget] = useState<{
-    kind: "session" | "solve";
-    id: string;
-    name: string;
-  } | null>(null);
-  const [name, setName] = useState(""),
-    [editId, setEditId] = useState<string | null>(null),
-    [entry, setEntry] = useState("");
+  const [entry, setEntry] = useState("");
   const [inputError, setInputError] = useState("");
   const [editSolve, setEditSolve] = useState<string | null>(null);
   const [selectedSolve, setSelectedSolve] = useState<Solve | null>(null);
@@ -184,26 +192,99 @@ export function Timer({
         () => {},
       );
   }, [store.preferences.haptics]);
+  const previous = useRef("");
   const nextScramble = () => {
-    const next = training
-      ? executionSetup(training, currentScramble.current)
-      : practiceType
-        ? (knownPracticeSetup(
-            store.cases,
-            store.learned,
-            practiceType,
-            currentScramble.current,
-          ) ?? generate3x3Scramble())
-        : generate3x3Scramble();
-    currentScramble.current = next;
-    setScramble(next);
-    if (store.preferences.haptics) Haptics.selectionAsync().catch(() => {});
+    if (!training) pendingScrambles.delete(session);
+    previous.current = currentScramble.current;
+    currentScramble.current = "";
+    setScramble("");
+    setFailed(false);
+    setGeneration((v) => v + 1);
+    if (prefs.haptics) Haptics.selectionAsync().catch(() => {});
     setError("");
   };
+  useEffect(() => {
+    let cancelled = false;
+    async function generate() {
+      if (training) return executionSetup(training, previous.current);
+      const cached = pendingScrambles.get(session);
+      if (
+        cached &&
+        (!practiceType ||
+          (cached.learned === store.learned && cached.cases === store.cases))
+      )
+        return cached.moves;
+      if (practiceType)
+        return (
+          knownPracticeSetup(
+            store.cases.filter((c) => c.setup),
+            store.learned,
+            practiceType,
+            previous.current,
+          ) ?? ""
+        );
+      return puzzleRequest(event);
+    }
+    setFailed(false);
+    generate().then(
+      (value) => {
+        if (cancelled) return;
+        if (!training && value)
+          pendingScrambles.set(session, {
+            moves: value,
+            learned: store.learned,
+            cases: store.cases,
+          });
+        setScramble(value);
+      },
+      () => {
+        if (!cancelled) setFailed(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    event,
+    generation,
+    training,
+    practiceType,
+    practiceType ? store.learned : null,
+  ]);
   useEffect(() => {
     onActive(phase === "running");
   }, [phase]);
   const busy = phase !== "idle" && phase !== "result";
+  useEffect(() => {
+    if (
+      !reviewId ||
+      busy ||
+      blocked ||
+      sheet ||
+      last?.id !== reviewId ||
+      last.penalty === "DNF" ||
+      prefs.reviewRequested
+    )
+      return;
+    const timeout = setTimeout(async () => {
+      if (phaseRef.current !== "result" || AppState.currentState !== "active")
+        return;
+      try {
+        if (
+          (await StoreReview.isAvailableAsync()) &&
+          phaseRef.current === "result" &&
+          AppState.currentState === "active"
+        ) {
+          update((s) => ({
+            ...s,
+            preferences: { ...s.preferences, reviewRequested: true },
+          }));
+          await StoreReview.requestReview();
+        }
+      } catch {}
+    }, 2200);
+    return () => clearTimeout(timeout);
+  }, [reviewId, busy, blocked, sheet, last, prefs.reviewRequested, update]);
   useEffect(() => {
     onBusy?.(busy);
     if (
@@ -243,6 +324,7 @@ export function Timer({
     cancelHold();
     cancelReadyHaptic();
     inspectionActive.current = false;
+    Speech.stop();
     setTimerPhase("idle");
     setElapsed(0);
   };
@@ -261,13 +343,23 @@ export function Timer({
   }, []);
   useEffect(() => {
     if (phase !== "running" && !inspectionActive.current) return;
+    if (phase === "running" && prefs.runningDisplay === "hidden") return;
     let frame: number;
     const tick = () => {
       const now = performance.now();
-      if (phaseRef.current === "running") setElapsed(now - startAt.current);
-      else if (inspectionActive.current) {
+      if (phaseRef.current === "running") {
+        const resolution =
+          prefs.runningDisplay === "seconds"
+            ? 1000
+            : prefs.runningDisplay === "tenths"
+              ? 100
+              : 10;
+        setElapsed(
+          Math.floor((now - startAt.current) / resolution) * resolution,
+        );
+      } else if (inspectionActive.current) {
         const ms = now - inspectionAt.current;
-        setInspection(ms);
+        setInspection(Math.floor(ms / 1000) * 1000);
         const w = ms >= 12000 ? 12 : ms >= 8000 ? 8 : 0;
         if (w > warning.current) {
           warning.current = w;
@@ -282,6 +374,15 @@ export function Timer({
     return () => cancelAnimationFrame(frame);
   }, [phase, cue]);
   const save = (solve: Solve) => {
+    if (
+      Platform.OS === "ios" &&
+      !training &&
+      !practiceType &&
+      solve.penalty !== "DNF" &&
+      !prefs.reviewRequested &&
+      successfulSolves(store) >= 99
+    )
+      setReviewId(solve.id);
     update((s) => {
       const caseId =
         training?.id ??
@@ -323,28 +424,45 @@ export function Timer({
   const down = () => {
     suppressRelease.current = false;
     const p = phaseRef.current;
+    if (!currentScramble.current || blocked || sheet) return;
     if (p === "running") {
       const ms = performance.now() - startAt.current;
+      suppressRelease.current = true;
+      const duration = ms - (splits[splits.length - 1] ?? 0);
+      if (splits.length < phaseCount - 1) {
+        setSplits([...splits, ms]);
+        if (prefs.haptics) Haptics.selectionAsync().catch(() => {});
+        return;
+      }
       setElapsed(ms);
       setTimerPhase("result");
-      suppressRelease.current = true;
-      save({
+      const result: Solve = {
         id: uid(),
         timeMs: ms,
+        phasesMs:
+          phaseCount > 1
+            ? [...splits.map((t, i) => t - (splits[i - 1] ?? 0)), duration]
+            : undefined,
         scramble: currentScramble.current,
         createdAt: Date.now(),
         source: "timer",
         penalty: penalty.current,
-      });
+      };
+      save(result);
+      if (prefs.confirmTime && !training) {
+        setAllowEdit(false);
+        openActions(result);
+      }
       nextScramble();
       return;
     }
     if (!["idle", "result", "inspection"].includes(p)) return;
     setTimerPhase("holding");
+    if (inspect && !inspectionActive.current) return;
     holdTimer.current = setTimeout(() => {
       setTimerPhase("ready");
       readyHaptic();
-    }, HOLD_MS);
+    }, prefs.holdMs ?? HOLD_MS);
   };
   const release = () => {
     cancelHold();
@@ -353,18 +471,19 @@ export function Timer({
       suppressRelease.current = false;
       return;
     }
-    if (phaseRef.current !== "ready") {
-      if (phaseRef.current === "holding")
-        setTimerPhase(
-          inspectionActive.current ? "inspection" : last ? "result" : "idle",
-        );
+    const action = releaseAction(
+      phaseRef.current,
+      inspect,
+      inspectionActive.current,
+    );
+    if (action === "ignore") return;
+    if (action === "cancel") {
+      setTimerPhase(
+        inspectionActive.current ? "inspection" : last ? "result" : "idle",
+      );
       return;
     }
-    if (
-      store.preferences.inspection &&
-      !training &&
-      !inspectionActive.current
-    ) {
+    if (action === "inspect") {
       inspectionAt.current = performance.now();
       inspectionActive.current = true;
       warning.current = 0;
@@ -377,6 +496,7 @@ export function Timer({
       : "none";
     inspectionActive.current = false;
     Speech.stop();
+    setSplits([]);
     startAt.current = performance.now();
     setElapsed(0);
     setTimerPhase("running");
@@ -393,41 +513,21 @@ export function Timer({
   };
   const swipe = (x: number, y: number) => {
     cancelHold();
-    if (phaseRef.current === "running") return;
+    if (
+      phaseRef.current === "running" ||
+      !currentScramble.current ||
+      blocked ||
+      sheet
+    )
+      return;
     setTimerPhase(
       inspectionActive.current ? "inspection" : last ? "result" : "idle",
     );
     if (inspectionActive.current) return;
     if (Math.abs(x) > Math.abs(y)) {
       if (x < 0 && last) {
-        Alert.alert(
-          "Delete solve?",
-          `Remove ${formatTime(resultMs(last))} from this session?`,
-          [
-            { text: "Cancel", style: "cancel" },
-            {
-              text: "Delete",
-              style: "destructive",
-              onPress: () => {
-                update((s) => ({
-                  ...s,
-                  attempts: s.attempts.filter((a) => a.id !== last.id),
-                  sessions: s.sessions.map((sessionItem) =>
-                    sessionItem.id === session.id
-                      ? {
-                          ...sessionItem,
-                          solves: sessionItem.solves.filter(
-                            (solve) => solve.id !== last.id,
-                          ),
-                        }
-                      : sessionItem,
-                  ),
-                }));
-                reset();
-              },
-            },
-          ],
-        );
+        setSelectedSolve(last);
+        setSheet("delete");
       } else if (x > 0) nextScramble();
     } else if (y > 0) openEntry();
     else if (last) {
@@ -510,6 +610,7 @@ export function Timer({
     setSheet(null);
   };
   const saveEntry = () => {
+    if (!scramble && !editSolve) return;
     const ms = parseTime(entry);
     if (ms === null) {
       setInputError("Enter a time like 12.34 or 1:02.51.");
@@ -547,18 +648,100 @@ export function Timer({
     }
     setSheet(null);
   };
-  const isImmersed = phase === "running";
+  const keyboard = useRef({ down, release, reset });
+  keyboard.current = { down, release, reset };
+  useEffect(() => {
+    if (Platform.OS !== "web" || blocked || sheet) return;
+    let pressed = false;
+    function keyDown(e: KeyboardEvent) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      )
+        return;
+      if (e.code === "Escape") {
+        keyboard.current.reset();
+        return;
+      }
+      if (e.code !== "Space" || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      if (!pressed && !e.repeat) {
+        pressed = true;
+        keyboard.current.down();
+      }
+    }
+    function keyUp(e: KeyboardEvent) {
+      if (e.code === "Space" && pressed) {
+        pressed = false;
+        keyboard.current.release();
+      }
+    }
+    window.addEventListener("keydown", keyDown);
+    window.addEventListener("keyup", keyUp);
+    return () => {
+      window.removeEventListener("keydown", keyDown);
+      window.removeEventListener("keyup", keyUp);
+    };
+  }, [blocked, sheet]);
+  const showInspection = inspectionActive.current && phase !== "running";
+  const isImmersed = phase === "running" || showInspection;
   const clockColor =
     phase === "holding"
       ? color.red
       : phase === "ready"
         ? color.green
-        : phase === "running"
-          ? color.timerRunning
-          : color.timerIdle;
-  const showInspection = inspectionActive.current && phase !== "running";
+        : (prefs.timerColor ??
+          (phase === "running" ? color.timerRunning : color.timerIdle));
+  const display = showInspection
+    ? inspection >= 17000
+      ? "DNF"
+      : inspection >= 15000
+        ? "+2"
+        : String(
+            prefs.inspectionUp
+              ? Math.floor(inspection / 1000)
+              : Math.ceil((15000 - inspection) / 1000),
+          )
+    : phase === "running"
+      ? runningTime(elapsed, prefs.runningDisplay)
+      : last
+        ? formatTime(resultMs(last))
+        : "0.00";
+  const fontSize =
+    Math.min(130, viewport.width * (room && !isImmersed ? 0.12 : 0.215)) *
+    (prefs.timerSize ?? 1);
+  const maxScrambleHeight = Math.max(
+    58,
+    Math.min(
+      viewport.height * (room ? 0.34 : 0.32),
+      viewport.height - (room ? 145 : panelCount ? panelHeight + 180 : 170),
+    ),
+  );
+  const textSize =
+    (scramble.length > 95 || viewport.height < 550 ? 15 : 18) *
+    (prefs.scrambleSize ?? 1);
+  const preview = (size: number) => (
+    <PuzzlePreview
+      key={scramble}
+      event={event}
+      notation={scramble}
+      bright={prefs.bright}
+      size={size}
+    />
+  );
   return (
     <View style={{ flex: 1 }}>
+      {(prefs.keepAwake ?? true) && <Awake />}
+      {!!prefs.background && (
+        <Image
+          source={{ uri: backgroundUri(prefs.background) }}
+          style={[
+            StyleSheet.absoluteFill,
+            { opacity: prefs.backgroundOpacity ?? 0.35 },
+          ]}
+          resizeMode="cover"
+        />
+      )}
       <View
         style={{ flex: 1 }}
         pointerEvents="box-none"
@@ -566,7 +749,11 @@ export function Timer({
       >
         <GestureDetector gesture={touch}>
           <View
-            accessibilityLabel="Timer control: hold and release to start, tap to stop"
+            accessibilityLabel={
+              inspect
+                ? "Tap to inspect, hold until green and release to start, tap to stop"
+                : "Hold until green and release to start, tap to stop"
+            }
             style={StyleSheet.absoluteFill}
           />
         </GestureDetector>
@@ -580,8 +767,9 @@ export function Timer({
                   training ? "Back to training" : `Session: ${session.name}`
                 }
                 accessibilityState={{ expanded: sheet === "sessions" }}
-                style={styles.sessionSelector}
+                style={[styles.sessionSelector, { flexShrink: 1 }]}
               >
+                <EventIcon event={event} size={24} />
                 <Text
                   numberOfLines={1}
                   style={[
@@ -598,53 +786,95 @@ export function Timer({
                     color={color.ink}
                   />
                 )}
-                <Text style={[ui.badge, { lineHeight: 22, marginLeft: 4 }]}>
-                  3×3
-                </Text>
+                {!trainer(event) && session.name !== events[event] && (
+                  <Text style={[ui.badge, { fontSize: 13 }]}>
+                    {events[event]}
+                  </Text>
+                )}
+              </Pressable>
+              {!training && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="New session"
+                  onPress={() => setSheet("create")}
+                  style={styles.icon}
+                >
+                  <Ionicons name="add" color={color.accent} size={26} />
+                </Pressable>
+              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Timer settings"
+                onPress={onSettings}
+                style={styles.icon}
+              >
+                <Ionicons
+                  name="settings-outline"
+                  color={color.muted}
+                  size={22}
+                />
               </Pressable>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="View scrambled cube"
-              onPress={() => setSheet("cube")}
-              style={[
-                styles.scramble,
-                landscape && { width: "58%", marginHorizontal: 12, padding: 4 },
-              ]}
+            <ScrollView
+              key={scramble}
+              onContentSizeChange={(_, height) => setScrambleHeight(height)}
+              style={{
+                maxHeight: maxScrambleHeight,
+                width: room ? "60%" : "100%",
+                flexGrow: 0,
+              }}
+              contentContainerStyle={{ paddingHorizontal: 18 }}
             >
-              <Text style={ui.label}>
-                {training
-                  ? `${training.type} Trainer`
-                  : practiceType
-                    ? `${practiceType} PRACTICE`
-                    : "RANDOM STATE"}
-              </Text>
-              <Text
-                style={[
-                  ui.text,
-                  {
-                    fontSize: viewport.height < 550 ? 14 : 18,
-                    lineHeight: viewport.height < 550 ? 22 : 29,
-                    textAlign: "center",
-                  },
-                ]}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  failed
+                    ? "Retry scramble"
+                    : practiceType && !scramble
+                      ? "Choose learned cases"
+                      : "Expand scramble"
+                }
+                disabled={!scramble && !failed && !practiceType}
+                onPress={() =>
+                  failed
+                    ? nextScramble()
+                    : !scramble
+                      ? onLevels?.()
+                      : setSheet("cube")
+                }
               >
-                {scramble}
-              </Text>
-            </Pressable>
+                <Text
+                  style={[
+                    ui.text,
+                    {
+                      fontSize: textSize,
+                      lineHeight: textSize * 1.48,
+                      textAlign: "center",
+                    },
+                  ]}
+                >
+                  {failed
+                    ? "Couldn’t prepare a scramble. Tap to retry."
+                    : scramble ||
+                      (practiceType
+                        ? "Choose the " +
+                          practiceType +
+                          " cases you know to begin."
+                        : "Preparing scramble…")}
+                </Text>
+              </Pressable>
+            </ScrollView>
           </>
         )}
         <View
           pointerEvents="none"
           style={[
             styles.clockZone,
-            !isImmersed &&
-              (landscape
-                ? { right: "40%", top: 110 }
-                : {
-                    top: viewport.height < 550 ? 155 : 180,
-                    bottom: panelHeight + 32,
-                  }),
+            !isImmersed && {
+              right: room ? "40%" : 0,
+              top: 58 + Math.min(maxScrambleHeight, scrambleHeight),
+              bottom: room || !panelCount ? 4 : panelHeight + 26,
+            },
           ]}
         >
           <Text
@@ -656,43 +886,64 @@ export function Timer({
               {
                 color: clockColor,
                 maxWidth: "94%",
-                fontSize: Math.min(
-                  110,
-                  viewport.width * (landscape ? 0.11 : 0.2),
-                ),
+                fontSize,
               },
             ]}
           >
-            {showInspection
-              ? inspection >= 17000
-                ? "DNF"
-                : inspection >= 15000
-                  ? "+2"
-                  : String(Math.ceil((15000 - inspection) / 1000))
-              : phase === "running"
-                ? formatTime(elapsed)
-                : last
-                  ? formatTime(resultMs(last))
-                  : "0.00"}
+            {prefs.smallDecimals && display.includes(".") ? (
+              <>
+                {display.split(".")[0]}
+                <Text style={{ fontSize: fontSize * 0.62 }}>
+                  .{display.split(".")[1]}
+                </Text>
+              </>
+            ) : (
+              display
+            )}
           </Text>
+          {phase === "running" && phaseCount > 1 && (
+            <Text style={ui.subtitle}>
+              Phase {splits.length + 1} of {phaseCount}
+              {splits.length && prefs.runningDisplay !== "hidden"
+                ? "  ·  " +
+                  runningTime(splits[splits.length - 1], prefs.runningDisplay)
+                : ""}
+            </Text>
+          )}
+          {!isImmersed && !last && phase === "idle" && !!scramble && (
+            <Text style={ui.subtitle}>
+              {inspect ? "Tap to inspect" : "Hold until green, then release"}
+            </Text>
+          )}
           {showInspection && (
             <Text style={[ui.subtitle, { marginTop: 16, textAlign: "center" }]}>
-              {inspection >= 12000
-                ? "12 SECONDS"
-                : inspection >= 8000
-                  ? "8 SECONDS"
-                  : "Inspection"}
+              {inspection >= 15000
+                ? "Inspection penalty"
+                : inspection >= 12000
+                  ? "12 SECONDS"
+                  : inspection >= 8000
+                    ? "8 SECONDS"
+                    : "Inspection"}
             </Text>
           )}
         </View>
+        {showInspection && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={reset}
+            style={{ position: "absolute", top: 14, right: 18, padding: 14 }}
+          >
+            <Text style={ui.text}>Cancel inspection</Text>
+          </Pressable>
+        )}
         {!isImmersed && (
           <View
             pointerEvents="box-none"
             style={[
               styles.previewRow,
-              landscape && {
+              room && {
                 left: "63%",
-                top: 64,
+                top: 56,
                 bottom: 16,
                 flexDirection: "column",
                 justifyContent: "center",
@@ -702,8 +953,14 @@ export function Timer({
             <View
               pointerEvents="none"
               style={
-                landscape
-                  ? { height: 44, width: "100%" }
+                room
+                  ? {
+                      position: "absolute",
+                      top: -48,
+                      left: 0,
+                      right: 0,
+                      height: 40,
+                    }
                   : {
                       position: "absolute",
                       bottom: "100%",
@@ -721,60 +978,65 @@ export function Timer({
                 />
               )}
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Expand cube state"
-              onPress={() => setSheet("cube")}
-              onLayout={(e) => setCubeWidth(e.nativeEvent.layout.width)}
-              style={[
-                styles.previewPanel,
-                {
-                  flex: landscape ? undefined : 3,
-                  height: panelHeight,
-                  alignItems: "center",
-                  justifyContent: "center",
-                },
-              ]}
-            >
-              <CubeNet
-                notation={scramble}
-                whiteTop={!training && !practiceType}
-                size={Math.min(
-                  180,
-                  (cubeWidth - 20) * 0.82,
-                  ((panelHeight - 12) * 126) / 94,
+            {!prefs.hidePreview && (
+              <Pressable
+                disabled={!scramble}
+                accessibilityRole="button"
+                accessibilityLabel="Expand cube state"
+                onPress={() => setSheet("cube")}
+                onLayout={(e) => setCubeWidth(e.nativeEvent.layout.width)}
+                style={[
+                  styles.previewPanel,
+                  {
+                    flex: room ? undefined : 3,
+                    height: panelHeight,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  },
+                ]}
+              >
+                {preview(
+                  Math.max(
+                    10,
+                    Math.min(235, cubeWidth - 12, (panelHeight - 12) * 1.33),
+                  ),
                 )}
-              />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open session statistics"
-              onPress={() => setSheet("stats")}
-              style={[
-                styles.previewPanel,
-                {
-                  flex: landscape ? undefined : 2,
-                  height: panelHeight,
-                  padding: 8,
-                },
-              ]}
-            >
-              <View style={styles.compactStats}>
-                <MiniStat label={ao5.label} value={formatAverage(ao5.value)} />
-                <MiniStat
-                  label="Ao12"
-                  value={formatAverage(average(solves, 12))}
-                />
-                <MiniStat
-                  label="Ao100"
-                  value={formatAverage(average(solves, 100))}
-                />
-                <MiniStat
-                  label="Best Single"
-                  value={formatTime(best(solves))}
-                />
-              </View>
-            </Pressable>
+              </Pressable>
+            )}
+            {!prefs.hideStats && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open session statistics"
+                onPress={() => setSheet("stats")}
+                style={[
+                  styles.previewPanel,
+                  {
+                    flex: room ? undefined : 2.6,
+                    height: panelHeight,
+                    padding: room ? 2 : 8,
+                  },
+                ]}
+              >
+                <View style={styles.compactStats}>
+                  <MiniStat
+                    label={ao5.label}
+                    value={formatAverage(ao5.value)}
+                  />
+                  <MiniStat
+                    label="Ao12"
+                    value={formatAverage(average(solves, 12))}
+                  />
+                  <MiniStat
+                    label="Ao100"
+                    value={formatAverage(average(solves, 100))}
+                  />
+                  <MiniStat
+                    label="Best Single"
+                    value={formatTime(best(solves))}
+                  />
+                </View>
+              </Pressable>
+            )}
           </View>
         )}
         {!isImmersed && !!error && (
@@ -796,207 +1058,88 @@ export function Timer({
       </View>
       {sheet === "cube" && (
         <Sheet
-          title={training ? training.name : "Scrambled cube"}
+          title={training ? training.name : events[event] + " scramble"}
+          closeLabel="Done"
           onClose={() => setSheet(null)}
         >
-          <CubeNet
-            notation={scramble}
-            whiteTop={!training && !practiceType}
-            size={Math.min(290, viewport.width - 64)}
-          />
-          <Text style={[ui.subtitle, { textAlign: "center" }]}>
-            {training || practiceType ? "Yellow" : "White"} on top · green in
-            front
-          </Text>
-          <Button title="New scramble" onPress={nextScramble} />
-        </Sheet>
-      )}
-      {sheet === "sessions" && (
-        <View
-          style={[StyleSheet.absoluteFill, { zIndex: 20 }]}
-          pointerEvents="box-none"
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close session menu"
-            style={StyleSheet.absoluteFill}
-            onPress={() => setSheet(null)}
-          />
-          <View style={styles.sessionMenu}>
-            <Text style={[ui.label, { marginBottom: 14 }]}>SESSIONS</Text>
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              showsHorizontalScrollIndicator={false}
-              style={{ height: 210 }}
-              contentContainerStyle={{ gap: 10, paddingBottom: 14 }}
-              keyboardShouldPersistTaps="handled"
-            >
-              {sessionsForMenu.map((s) => (
-                <View
-                  key={s.id}
-                  style={[
-                    ui.between,
-                    ui.card,
-                    {
-                      marginBottom: 0,
-                      paddingVertical: 6,
-                    },
-                  ]}
-                >
-                  <Pressable
-                    style={{ flex: 1 }}
-                    onPress={() => {
-                      update((v) => ({ ...v, activeSessionId: s.id }));
-                      reset();
-                      setSheet(null);
-                    }}
-                  >
-                    <Text numberOfLines={2} style={ui.text}>
-                      {s.name}
-                      {s.id === session.id ? " ✓" : ""}
-                    </Text>
-                    <Text style={ui.subtitle}>
-                      {s.solves.length} solves · 3×3
-                    </Text>
-                  </Pressable>
-                  {!protectedSessionIds.has(s.id) && (
-                    <>
-                      <Pressable
-                        onPress={() => {
-                          setName(s.name);
-                          setEditId(s.id);
-                          setSheet("session-edit");
-                        }}
-                      >
-                        <Text style={ui.badge}>Rename</Text>
-                      </Pressable>
-                      <Pressable
-                        onPress={() => {
-                          setDeleteTarget({
-                            kind: "session",
-                            id: s.id,
-                            name: s.name,
-                          });
-                          setSheet("delete");
-                        }}
-                      >
-                        <Text style={ui.error}>Delete</Text>
-                      </Pressable>
-                    </>
-                  )}
-                </View>
-              ))}
-            </ScrollView>
-            <Button
-              title="＋ New session"
-              onPress={() => {
-                setName("");
-                setEditId(null);
-                setSheet("session-edit");
-              }}
-            />
-            <View style={{ height: 10 }} />
-            <Button
-              title="Settings"
-              onPress={() => {
-                setSheet(null);
-                onSettings();
-              }}
-            />
-          </View>
-        </View>
-      )}
-      {sheet === "session-edit" && (
-        <Sheet
-          title={editId ? "Rename session" : "New session"}
-          onClose={() => setSheet(null)}
-        >
-          <Text style={ui.label}>WHICH EVENT ARE YOU TIMING?</Text>
-          <View style={ui.card}>
-            <Text style={ui.text}>3×3 Cube ✓</Text>
-          </View>
-          <Text style={[ui.label, { marginBottom: 0 }]}>SESSION NAME</Text>
-          <TextInput
-            placeholderTextColor={color.muted}
-            keyboardAppearance="dark"
-            style={ui.input}
-            value={name}
-            onChangeText={setName}
-            maxLength={50}
-          />
-          <Button
-            title="Save session"
-            disabled={!name.trim()}
-            onPress={() => {
-              update((s) => {
-                if (editId && !protectedSessionIds.has(editId))
-                  return {
-                    ...s,
-                    sessions: s.sessions.map((x) =>
-                      x.id === editId ? { ...x, name: name.trim() } : x,
-                    ),
-                  };
-                const id = uid();
-                return {
-                  ...s,
-                  sessions: [
-                    ...s.sessions,
-                    {
-                      id,
-                      name: name.trim(),
-                      solves: [],
-                      createdAt: Date.now(),
-                      event: "333",
-                    },
-                  ],
-                  activeSessionId: id,
-                };
-              });
-              reset();
-              setSheet(null);
+          <View
+            style={{
+              alignItems: "center",
+              justifyContent: "center",
+              paddingVertical: 8,
             }}
-          />
+          >
+            {preview(Math.min(490, viewport.width - 64, windowHeight * 0.64))}
+          </View>
+          {scramble.length > 65 && (
+            <Text
+              selectable
+              style={[
+                ui.text,
+                {
+                  textAlign: "center",
+                  lineHeight: 25,
+                  fontSize: 17,
+                  marginTop: 12,
+                },
+              ]}
+            >
+              {scramble}
+            </Text>
+          )}
         </Sheet>
+      )}
+      {(sheet === "sessions" || sheet === "create") && (
+        <SessionPicker
+          store={store}
+          update={update}
+          create={sheet === "create"}
+          close={() => setSheet(null)}
+        />
       )}
       {sheet === "stats" && (
         <Sheet
-          title={training ? `${training.name} statistics` : session.name}
+          title={training ? training.name : session.name}
+          closeLabel="Done"
           onClose={() => setSheet(null)}
         >
-          <View style={[ui.card, ui.grid]}>
-            <Stat label={ao5.label} value={formatAverage(ao5.value)} />
-            <Stat label="AO12" value={formatAverage(average(solves, 12))} />
-            <Stat label="AO100" value={formatAverage(average(solves, 100))} />
-            <Stat label="BEST SINGLE" value={formatTime(best(solves))} />
+          <View style={styles.statRow}>
+            {["Result", "Current", "Best"].map((label, i) => (
+              <Text
+                key={label}
+                style={[
+                  styles.statLabel,
+                  { textAlign: i ? "right" : "left", color: color.muted },
+                ]}
+              >
+                {label}
+              </Text>
+            ))}
           </View>
-          <Text style={ui.label}>
-            {solves.length} SOLVES · TAP FOR PENALTIES
-          </Text>
-          {solves.map((s, i) => (
-            <Pressable
-              key={s.id}
-              onPress={() => {
-                setAllowEdit(false);
-                openActions(s);
-              }}
-              style={[ui.card, { padding: 14 }]}
-            >
-              <View style={ui.between}>
-                <Text style={ui.text}>
-                  {solves.length - i}. {formatTime(resultMs(s))}
-                  {s.penalty === "+2" ? " +2" : ""}
-                </Text>
-                <Text style={ui.badge}>
-                  {s.source === "manual"
-                    ? "Stackmat"
-                    : new Date(s.createdAt).toLocaleTimeString([], {
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
-                </Text>
-              </View>
-              <Text style={[ui.subtitle, { fontSize: 10 }]}>{s.scramble}</Text>
-            </Pressable>
+          {[1, 3, 5, 12, 100].map((n) => (
+            <View key={n} style={styles.statRow}>
+              <Text style={styles.statLabel}>
+                {n === 1 ? "Single" : n === 3 ? "Mo3" : "Ao" + n}
+              </Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={styles.statTime}
+              >
+                {n === 1
+                  ? formatTime(last ? resultMs(last) : null)
+                  : formatAverage(average(solves, n))}
+              </Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[styles.statTime, { color: color.accent }]}
+              >
+                {n === 1
+                  ? formatTime(best(solves))
+                  : formatAverage(bestAverageRecord(solves, n)?.value ?? null)}
+              </Text>
+            </View>
           ))}
         </Sheet>
       )}
@@ -1089,6 +1232,7 @@ export function Timer({
           <Text style={[ui.subtitle, { marginTop: 20 }]}>
             {selectedSolve.scramble}
           </Text>
+          <Button title="Delete solve" onPress={() => setSheet("delete")} />
           {allowEdit && selectedSolve.source === "manual" && (
             <Button
               title="Edit entered time"
@@ -1097,57 +1241,30 @@ export function Timer({
           )}
         </Sheet>
       )}
-      {sheet === "delete" && deleteTarget && (
-        <Sheet
-          title={`Delete ${deleteTarget.kind}?`}
-          onClose={() => setSheet(null)}
-        >
-          <Text style={[ui.subtitle, { marginBottom: 20 }]}>
-            Delete {deleteTarget.name}
-            {deleteTarget.kind === "session" ? " and all its solves" : ""}? This
-            cannot be undone.
+      {sheet === "delete" && selectedSolve && (
+        <Sheet title="Delete solve?" onClose={() => setSheet(null)}>
+          <Text style={[ui.text, { marginBottom: 18 }]}>
+            Remove {formatTime(resultMs(selectedSolve))} from this session?
           </Text>
           <Button
-            title="Delete"
+            title="Delete solve"
             onPress={() => {
-              update((s) => {
-                if (deleteTarget.kind === "solve")
-                  return {
-                    ...s,
-                    attempts: s.attempts.filter(
-                      (a) => a.id !== deleteTarget.id,
-                    ),
-                    sessions: s.sessions.map((x) =>
-                      x.id === session.id
-                        ? {
-                            ...x,
-                            solves: x.solves.filter(
-                              (a) => a.id !== deleteTarget.id,
-                            ),
-                          }
-                        : x,
-                    ),
-                  };
-                if (protectedSessionIds.has(deleteTarget.id)) return s;
-                let sessions = s.sessions.filter(
-                  (x) => x.id !== deleteTarget.id,
-                );
-                if (!sessions.length)
-                  sessions = [
-                    { id: uid(), name: DEFAULT_SESSION_NAME, solves: [] },
-                  ];
-                return {
-                  ...s,
-                  sessions,
-                  activeSessionId: sessions.some(
-                    (x) => x.id === s.activeSessionId,
-                  )
-                    ? s.activeSessionId
-                    : sessions[0].id,
-                };
-              });
-              reset();
+              update((s) => ({
+                ...s,
+                attempts: s.attempts.filter((a) => a.id !== selectedSolve.id),
+                sessions: s.sessions.map((x) =>
+                  x.id === session.id
+                    ? {
+                        ...x,
+                        solves: x.solves.filter(
+                          (a) => a.id !== selectedSolve.id,
+                        ),
+                      }
+                    : x,
+                ),
+              }));
               setSheet(null);
+              reset();
             }}
           />
         </Sheet>
@@ -1198,49 +1315,53 @@ const styles = StyleSheet.create({
   },
   miniValue: {
     fontFamily: "Digital",
-    fontSize: 24,
+    fontSize: 21,
     color: color.ink,
     textAlign: "center",
   },
   miniLabel: {
     fontFamily: "Inter",
-    fontSize: 9,
+    fontSize: 12,
     color: color.muted,
     textAlign: "center",
-    marginTop: 6,
+    marginTop: 2,
   },
   sessionSelector: {
     padding: 12,
-    maxWidth: "100%",
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
-  sessionMenu: {
-    position: "absolute",
-    top: 58,
-    left: 10,
-    right: 10,
-    maxWidth: 420,
-    backgroundColor: color.surface,
-    borderRadius: 18,
-    padding: 16,
-    borderWidth: 1,
+  icon: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  statRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderBottomWidth: 1,
     borderColor: color.line,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 8,
+    paddingVertical: 15,
+  },
+  statLabel: { flex: 1, fontSize: 17, fontFamily: "Inter", color: color.ink },
+  statTime: {
+    flex: 1,
+    fontFamily: "Digital",
+    fontSize: 25,
+    textAlign: "right",
+    color: color.ink,
   },
   header: {
     paddingHorizontal: 10,
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
     alignItems: "center",
-    height: 64,
+    height: 56,
   },
-  scramble: { marginHorizontal: 24, padding: 12, alignItems: "center" },
+
   clockZone: {
     ...StyleSheet.absoluteFill,
     alignItems: "center",

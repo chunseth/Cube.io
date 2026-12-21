@@ -1,3 +1,9 @@
+import { SessionPicker } from "../components/SessionPicker";
+import { PuzzleHost } from "../components/PuzzleHost";
+import { TimerSettings } from "../components/TimerSettings";
+import { Tutorial, lessons } from "../components/Tutorial";
+import { activateSession } from "../domain/sessions";
+import * as Orientation from "expo-screen-orientation";
 import { useResponsiveLayout } from "../components/responsive";
 import { useCallback, useEffect, useReducer, useState } from "react";
 import {
@@ -6,7 +12,8 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  Switch,
+  Platform,
+  Alert,
   Text,
   View,
 } from "react-native";
@@ -59,6 +66,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("Timer"),
     [active, setActive] = useState(false),
     [settings, setSettings] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [lesson, setLesson] = useState<number | null>(null);
   const [experienceSetup, setExperienceSetup] = useState(false);
   const [timerBusy, setTimerBusy] = useState(false);
   const [training, setTraining] = useState<{
@@ -73,8 +82,7 @@ export default function App() {
     [detail, setDetail] = useState<Case | undefined>();
   const [algorithmView, setAlgorithmView] = useState<AlgorithmViewState>({
     type: "OLL",
-    filter: "All",
-    family: "none",
+    family: "all",
     pbSort: null,
   });
   const [prompt, setPrompt] = useState<{ id: string; count: number } | null>(
@@ -101,6 +109,7 @@ export default function App() {
     loadStore()
       .then((s) => {
         dispatch({ type: "load", store: selectDailies(s) });
+        if (!s.preferences.tutorialSeen) setLesson(0);
         setReady(true);
       })
       .catch(() =>
@@ -110,6 +119,43 @@ export default function App() {
       );
   };
   useEffect(boot, []);
+  useEffect(() => {
+    if (!ready || Platform.OS === "web") return;
+    const lock = store.preferences.portrait;
+    const request = lock
+      ? Orientation.lockAsync(Orientation.OrientationLock.PORTRAIT_UP)
+      : Orientation.unlockAsync();
+    request.catch(() => {
+      if (lock) {
+        update((s) => ({
+          ...s,
+          preferences: { ...s.preferences, portrait: false },
+        }));
+        Alert.alert(
+          "Portrait lock unavailable",
+          "This device can’t lock its current window to portrait.",
+        );
+      }
+    });
+  }, [ready, store.preferences.portrait, update]);
+  const go = (i: number) => {
+    setLesson(i);
+    setTab(lessons[i][1]);
+    setDetail(undefined);
+  };
+  const endTutorial = (levels: boolean) => {
+    update((s) => ({
+      ...s,
+      preferences: { ...s.preferences, tutorialSeen: true },
+    }));
+    setLesson(null);
+    setTab("Timer");
+    setExperienceSetup(levels);
+  };
+  const openPractice = (type: "OLL" | "PLL") => {
+    update((s) => activateSession(s, type.toLowerCase() + "-practice"));
+    setTab("Timer");
+  };
   useEffect(() => {
     if (ready)
       saveStore(store)
@@ -217,7 +263,7 @@ export default function App() {
   return (
     <AchievementProvider
       banner={banners[0]}
-      paused={active || timerBusy || experienceSetup}
+      paused={active || timerBusy || experienceSetup || lesson !== null}
       dismiss={dismissBanner}
     >
       <SafeAreaView
@@ -237,6 +283,7 @@ export default function App() {
             }}
           />
         )}
+        <PuzzleHost />
         <StatusBar style="light" hidden={active} />
         {!!error && (
           <Pressable
@@ -262,6 +309,7 @@ export default function App() {
             training.mode === "execution" ? (
               <Timer
                 key={training.item.id}
+                blocked={settings || experienceSetup || !!prompt}
                 store={store}
                 update={update}
                 training={training.item}
@@ -287,6 +335,8 @@ export default function App() {
           ) : tab === "Timer" ? (
             <Timer
               key={store.activeSessionId}
+              onLevels={() => setExperienceSetup(true)}
+              blocked={lesson !== null || experienceSetup || settings}
               store={store}
               update={update}
               onExit={() => {}}
@@ -322,11 +372,17 @@ export default function App() {
           ) : tab === "Progress" ? (
             <Progress store={store} />
           ) : (
-            <Train store={store} start={start} update={update} />
+            <Train
+              openPractice={openPractice}
+              store={store}
+              start={start}
+              update={update}
+            />
           )}
         </View>
         {!active && !training && (
           <View
+            pointerEvents={timerBusy ? "none" : "auto"}
             style={{
               flexDirection: "row",
               borderTopWidth: 1,
@@ -393,41 +449,46 @@ export default function App() {
           </View>
         )}
         {settings && (
-          <Sheet title="Settings" onClose={() => setSettings(false)}>
-            {(
-              [
-                ["inspection", "15-second inspection"],
-                ["sound", "Spoken inspection warnings"],
-                ["haptics", "Haptic feedback"],
-              ] as const
-            ).map(([key, label]) => (
-              <View key={key} style={[ui.card, ui.between]}>
-                <Text style={ui.text}>{label}</Text>
-                <Switch
-                  trackColor={{ false: color.line, true: color.accent }}
-                  thumbColor={color.ink}
-                  value={store.preferences[key]}
-                  onValueChange={(v) =>
-                    update((s) => ({
-                      ...s,
-                      preferences: { ...s.preferences, [key]: v },
-                    }))
-                  }
-                />
-              </View>
-            ))}
-            <Text style={[ui.subtitle, { marginBottom: 20 }]}>
-              Inspection cues at 8 and 12 seconds. At 15 seconds a +2 applies;
-              at 17 seconds the result is DNF.
-            </Text>
-            <View style={ui.divider} />
-            <Text style={ui.subtitle}>Cube.io</Text>
-            <Text style={[ui.subtitle, { marginTop: 12 }]}>
-              Donate · coming soon
-            </Text>
-          </Sheet>
+          <TimerSettings
+            prefs={store.preferences}
+            update={update}
+            close={() => setSettings(false)}
+            tutorial={() => {
+              setSettings(false);
+              if (training) {
+                setTraining(null);
+                setActive(false);
+              }
+              go(0);
+            }}
+            levels={() => {
+              setSettings(false);
+              setExperienceSetup(true);
+            }}
+          />
         )}
-        {experienceSetup && !store.preferences.onboarding && (
+        {creating && (
+          <SessionPicker
+            store={store}
+            update={update}
+            create
+            close={() => {
+              setCreating(false);
+              go(4);
+            }}
+          />
+        )}
+        {lesson !== null && !creating && (
+          <Tutorial
+            step={lesson}
+            create={() => setCreating(true)}
+            prefs={store.preferences}
+            go={go}
+            finish={() => endTutorial(true)}
+            skip={() => endTutorial(false)}
+          />
+        )}
+        {experienceSetup && (
           <Onboarding
             store={store}
             update={update}
@@ -465,11 +526,13 @@ export default function App() {
   );
 }
 function Train({
+  openPractice,
   store,
   start,
   update,
 }: {
   store: Store;
+  openPractice: (type: "OLL" | "PLL") => void;
   start: (
     c: Case,
     mode: "execution" | "recognition",
@@ -588,8 +651,20 @@ function Train({
           }}
         />
         <Text style={[ui.title, { marginTop: 20, marginBottom: 24 }]}>
-          {practiceType} Practice
+          {practiceType} Trainer
         </Text>
+        <View style={{ marginBottom: 20, gap: 10 }}>
+          <Button
+            title={"Open timer · " + practiceType + " Practice"}
+            onPress={() => openPractice(practiceType)}
+          />
+          {!allLearned(practiceType).length && (
+            <Text style={ui.subtitle}>
+              Mark cases as learned in Algorithms to enable recognition and
+              execution.
+            </Text>
+          )}
+        </View>
         {(
           [
             ["Recognition Easy", "OLL", "recognition", "type"],
@@ -736,6 +811,46 @@ function Train({
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={[ui.page, layout.page]}
     >
+      <Text style={[ui.title, { marginBottom: 16 }]}>Train</Text>
+      <View style={{ gap: 10, marginBottom: 24 }}>
+        {(["OLL", "PLL"] as const).map((type) => (
+          <Pressable
+            key={type}
+            accessibilityRole="button"
+            accessibilityLabel={type + " Trainer"}
+            onPress={() => {
+              setFilter(null);
+              setPracticeType(type);
+            }}
+            style={({ pressed }) => [
+              ui.button,
+              {
+                flexDirection: "row",
+                gap: 16,
+                minHeight: 78,
+                opacity: pressed ? 0.75 : 1,
+              },
+            ]}
+          >
+            <Ionicons
+              name={type === "OLL" ? "layers-outline" : "swap-horizontal"}
+              size={28}
+              color={color.accent}
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={[ui.buttonText, { fontSize: 20 }]}>
+                {type} Trainer
+              </Text>
+              <Text style={ui.subtitle}>
+                {type === "OLL"
+                  ? "Orient the last layer"
+                  : "Permute the last layer"}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={color.accent} />
+          </Pressable>
+        ))}
+      </View>
       {(["OLL", "PLL"] as const).map((t) => {
         const item = store.cases.find(
           (c) => c.id === store.daily[`${localDate()}:${t}`],
@@ -793,23 +908,6 @@ function Train({
           </Pressable>
         );
       })}
-      <Text style={[ui.label, { marginTop: 20 }]}>PRACTICE</Text>
-      <View style={[ui.row, { flexWrap: "nowrap" }]}>
-        {(["OLL", "PLL"] as const).map((type) => (
-          <Pressable
-            key={type}
-            accessibilityRole="button"
-            accessibilityLabel={`${type} practice`}
-            onPress={() => {
-              setFilter(null);
-              setPracticeType(type);
-            }}
-            style={[ui.button, { flex: 1, minHeight: 64 }]}
-          >
-            <Text style={[ui.buttonText, { fontSize: 18 }]}>{type}</Text>
-          </Pressable>
-        ))}
-      </View>
     </ScrollView>
   );
 }
@@ -852,20 +950,17 @@ function Onboarding({
     update(
       (s) => ({
         ...s,
-        learned: [
-          ...s.learned.filter((id) => !store.cases.some((c) => c.id === id)),
-          ...known,
-        ],
+        learned: [...new Set([...s.learned, ...known])],
         preferences: { ...s.preferences, onboarding: true },
       }),
       { learning: "setup" },
     );
     onComplete();
   };
-  const options: { value: StartingLevel; label: string }[] = [
-    { value: "starting", label: "Just starting" },
-    { value: "two-look", label: "2-Look" },
-    { value: "full", label: "Full Set" },
+  const options: { value: StartingLevel }[] = [
+    { value: "starting" },
+    { value: "two-look" },
+    { value: "full" },
   ];
   const renderOption = (
     type: "OLL" | "PLL",
@@ -873,6 +968,26 @@ function Onboarding({
     fullWidth = false,
   ) => {
     const selected = levels[type] === option.value;
+    const example =
+      option.value === "starting"
+        ? null
+        : store.cases.find(
+            (c) =>
+              c.id ===
+              (type === "OLL"
+                ? option.value === "two-look"
+                  ? "oll-21"
+                  : "oll-01"
+                : option.value === "two-look"
+                  ? "pll-ua"
+                  : "pll-e"),
+          );
+    const label =
+      option.value === "starting"
+        ? "Just starting"
+        : option.value === "two-look"
+          ? "I know all 2-look " + type
+          : "I know full " + type;
     return (
       <Pressable
         key={option.value}
@@ -886,18 +1001,24 @@ function Onboarding({
           selected && ui.selected,
           {
             flex: fullWidth ? undefined : 1,
-            height: 44,
             minHeight: 44,
-            paddingVertical: 0,
+            gap: 8,
+            paddingVertical: 10,
             paddingHorizontal: 8,
             alignItems: "center",
             justifyContent: "center",
           },
         ]}
       >
-        <Text numberOfLines={1} style={ui.buttonText}>
-          {option.label}
-        </Text>
+        {example && (
+          <CaseImage
+            size={78}
+            imageId={example.imageId}
+            setup={example.setup}
+            oll={type === "OLL"}
+          />
+        )}
+        <Text style={[ui.buttonText, { textAlign: "center" }]}>{label}</Text>
       </Pressable>
     );
   };
@@ -911,23 +1032,19 @@ function Onboarding({
             ui.page,
             layout.page,
             {
-              paddingTop: Math.max(layout.wide ? 60 : 28, topInset + 28),
+              paddingTop: Math.max(24, topInset + 12),
               maxWidth: 760,
               width: "100%",
               alignSelf: "center",
             },
           ]}
         >
-          <Text style={ui.label}>CUBE.IO · YOUR PRACTICE SPACE</Text>
-          <Text
-            style={[ui.title, { fontSize: 36, lineHeight: 44, marginTop: 20 }]}
-          >
+          <Text style={[ui.title, { fontSize: 26, lineHeight: 32 }]}>
             Set your OLL & PLL starting point
           </Text>
           <Text style={[ui.subtitle, { marginVertical: 24 }]}>
-            We’ll use your answers to tailor the cases you see in Train and show
-            your progress in Algorithms. You can change what you’ve learned at
-            any time.
+            These choices add learned cases to Train. You can mark or remove
+            individual cases in Algorithms.
           </Text>
           {(["OLL", "PLL"] as const).map((type) => (
             <View key={type} style={[ui.card, { marginBottom: 14 }]}>
@@ -943,10 +1060,16 @@ function Onboarding({
               </View>
             </View>
           ))}
-          <Button title="Done" onPress={finish} />
+          <Button title="Save levels" onPress={finish} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={onComplete}
+            style={{ padding: 14, alignItems: "center" }}
+          >
+            <Text style={ui.text}>Cancel</Text>
+          </Pressable>
         </ScrollView>
       </View>
     </Modal>
   );
 }
-

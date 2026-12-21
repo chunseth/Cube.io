@@ -1,7 +1,7 @@
 import {
   DEFAULT_SESSION_NAME,
   ensurePracticeSessions,
-  normalizeDefaultSession,
+  orderSessions,
 } from "../domain/sessions";
 import { CREATE_SCHEMA } from "./schema";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -68,6 +68,8 @@ export async function loadStore(): Promise<Store> {
     await db.execAsync(
       "ALTER TABLE solves ADD COLUMN comment TEXT NOT NULL DEFAULT ''",
     );
+  if (!solveColumns.some((c) => c.name === "phases"))
+    await db.execAsync("ALTER TABLE solves ADD COLUMN phases TEXT");
   const row = await db.getFirstAsync<{ json: string }>(
     "SELECT json FROM app_state WHERE id=1",
   );
@@ -90,6 +92,7 @@ export async function loadStore(): Promise<Store> {
       entry_type: Solve["source"];
       created_at: number;
       comment: string;
+      phases: string | null;
     }>("SELECT * FROM solves ORDER BY created_at DESC");
     const restored: Store = {
       ...base,
@@ -110,6 +113,7 @@ export async function loadStore(): Promise<Store> {
             source: x.entry_type,
             createdAt: x.created_at,
             comment: x.comment,
+            phasesMs: x.phases ? JSON.parse(x.phases) : undefined,
           })),
       })),
     };
@@ -121,7 +125,11 @@ export async function loadStore(): Promise<Store> {
     return {
       ...restored,
       cases: mergeBundledCases(restored.cases),
-      sessions: ensurePracticeSessions(restored.sessions),
+      sessions: orderSessions(
+        ensurePracticeSessions(restored.sessions),
+        restored.activeSessionId,
+        saved.sessionOrder,
+      ),
     };
   }
   const legacy = await AsyncStorage.getItem("cubeio.timer.v1");
@@ -140,7 +148,10 @@ export async function loadStore(): Promise<Store> {
       base.activeSessionId = parsed.activeSessionId;
     }
   }
-  base.sessions = ensurePracticeSessions(base.sessions);
+  base.sessions = orderSessions(
+    ensurePracticeSessions(base.sessions),
+    base.activeSessionId,
+  );
   await persistStore(base);
   return base;
 }
@@ -174,7 +185,7 @@ async function persistStore(store: Store) {
       for (const s of session.solves)
         if (oldSolves.get(s.id) !== s)
           await db.runAsync(
-            "INSERT INTO solves(id,session_id,raw_time_ms,scramble,penalty,entry_type,created_at,comment) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET session_id=excluded.session_id,raw_time_ms=excluded.raw_time_ms,penalty=excluded.penalty,comment=excluded.comment",
+            "INSERT INTO solves(id,session_id,raw_time_ms,scramble,penalty,entry_type,created_at,comment,phases) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET session_id=excluded.session_id,raw_time_ms=excluded.raw_time_ms,penalty=excluded.penalty,comment=excluded.comment,phases=excluded.phases",
             s.id,
             session.id,
             s.timeMs,
@@ -183,12 +194,17 @@ async function persistStore(store: Store) {
             s.source,
             s.createdAt,
             s.comment ?? "",
+            s.phasesMs ? JSON.stringify(s.phasesMs) : null,
           );
     }
     const { sessions, ...rest } = store;
     await db.runAsync(
       "INSERT OR REPLACE INTO app_state VALUES(1,?)",
-      JSON.stringify({ schemaVersion: 1, ...rest }),
+      JSON.stringify({
+        schemaVersion: 1,
+        ...rest,
+        sessionOrder: sessions.map((s) => s.id),
+      }),
     );
   });
   persisted = store;

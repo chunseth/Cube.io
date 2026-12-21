@@ -18,15 +18,8 @@ import { recognitionReady, validateContent } from "../domain/content";
 import { CaseImage, CubePreview } from "./CubePreview";
 import { Button, Sheet } from "./common";
 import { color, ui } from "./theme";
-const categoryChip = {
-  minHeight: 32,
-  paddingVertical: 6,
-  justifyContent: "center" as const,
-};
-
 export type AlgorithmViewState = {
   type: "OLL" | "PLL";
-  filter: string;
   family: string;
   pbSort: "fastest" | "slowest" | null;
 };
@@ -56,8 +49,7 @@ export function Algorithms({
     type: "OLL" | "PLL";
   } | null>(null);
   const [type, setType] = useState<"OLL" | "PLL">(initialView?.type ?? "OLL"),
-    [filter, setFilter] = useState(initialView?.filter ?? "All"),
-    [family, setFamily] = useState(initialView?.family ?? "none"),
+    [family, setFamily] = useState(initialView?.family ?? "all"),
     [pbSort, setPbSort] = useState<"fastest" | "slowest" | null>(
       initialView?.pbSort ?? null,
     ),
@@ -72,8 +64,8 @@ export function Algorithms({
     [error, setError] = useState("");
   const item = store.cases.find((c) => c.id === caseId);
   useEffect(() => {
-    onViewChange?.({ type, filter, family, pbSort });
-  }, [type, filter, family, pbSort, onViewChange]);
+    onViewChange?.({ type, family, pbSort });
+  }, [type, family, pbSort, onViewChange]);
   const executionPb = (caseId: string) =>
     best(
       store.attempts.filter(
@@ -96,10 +88,27 @@ export function Algorithms({
     setEditor(true);
   };
   const casesForType = store.cases.filter((c) => c.type === type);
-  const learnedCount = casesForType.filter((c) =>
-    store.learned.includes(c.id),
-  ).length;
-  const partial = learnedCount > 0 && learnedCount < casesForType.length;
+  const twoLookIds = casesForType.filter((c) => c.twoLook).map((c) => c.id);
+  const showPreset =
+    family === "two-look" &&
+    !bulk &&
+    !store.preferences.twoLookPrompted?.includes(type) &&
+    twoLookIds.some((id) => !store.learned.includes(id));
+  function answerPreset(learn: boolean) {
+    update(
+      (s) => ({
+        ...s,
+        learned: learn
+          ? [...new Set([...s.learned, ...twoLookIds])]
+          : s.learned,
+        preferences: {
+          ...s.preferences,
+          twoLookPrompted: [...(s.preferences.twoLookPrompted ?? []), type],
+        },
+      }),
+      { learning: "setup" },
+    );
+  }
   const allFamilies =
     type === "OLL"
       ? [...new Set(casesForType.map((c) => c.family))]
@@ -109,17 +118,12 @@ export function Algorithms({
     type === "OLL" ? value.replace(/\s*shapes?\b/gi, "").trim() : value;
   const visible = casesForType.filter(
     (c) =>
-      (filter === "All" ||
-        (filter === "2 Look"
-          ? type === "OLL"
-            ? c.family === "Cross"
-            : c.name.startsWith("A") || c.name.startsWith("U")
-          : (filter === "Learned") === store.learned.includes(c.id))) &&
-      (family === "all" ||
-        family === "two-look" ||
-        (type === "OLL"
+      family === "all" ||
+      (family === "two-look"
+        ? c.twoLook
+        : type === "OLL"
           ? c.family === family
-          : c.name.startsWith(categoryKey(family)))),
+          : c.name.startsWith(family)),
   );
   const groups =
     type === "OLL"
@@ -170,8 +174,7 @@ export function Algorithms({
               key={t}
               onPress={() => {
                 setType(t);
-                setFilter("All");
-                setFamily("none");
+                setFamily("all");
                 setPbSort(null);
               }}
               style={[
@@ -199,114 +202,117 @@ export function Algorithms({
             <Ionicons name="settings-outline" size={21} color={color.accent} />
           </Pressable>
         </View>
-        <View style={[ui.grid, { marginTop: 14 }]}>
-          <Pressable
-            onPress={() => {
-              setFamily("all");
-              setFilter("All");
-              setPbSort(null);
-            }}
-            style={[ui.chip, categoryChip, family === "all" && ui.selected]}
-          >
-            <Text style={ui.badge}>All {type}</Text>
-          </Pressable>
-          {["2 Look", ...(partial ? ["Learned", "Unlearned"] : [])].map((f) => (
-            <Pressable
-              key={f}
-              style={[ui.chip, categoryChip, filter === f && ui.selected]}
-              onPress={() => {
-                setPbSort(null);
-                if (f === "2 Look") {
-                  const deselect = filter === "2 Look";
-                  setFilter(deselect ? "All" : "2 Look");
-                  setFamily(deselect ? "none" : "two-look");
-                } else {
-                  setFilter(f);
-                  if (family === "two-look") setFamily("all");
-                }
-              }}
-            >
-              <Text style={ui.badge}>{f}</Text>
-            </Pressable>
-          ))}
-          {allFamilies.map((name) => (
-            <Pressable
-              key={name}
-              onPress={() => {
-                setFamily(name);
-                setPbSort(null);
-                if (filter === "2 Look") setFilter("All");
-              }}
-              style={[ui.chip, categoryChip, family === name && ui.selected]}
-            >
-              <Text style={ui.badge}>{familyLabel(name)}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <View style={[ui.row, { marginTop: 10, zIndex: 4 }]}>
+        <View style={[ui.row, { marginTop: 12, flexWrap: "nowrap" }]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Sort cases by personal best"
-            onPress={() => setSortPicker((open) => !open)}
-            style={[ui.chip, categoryChip]}
+            accessibilityLabel="Filter and sort algorithms"
+            onPress={() => setSortPicker(true)}
+            style={[ui.chip, ui.row, { flex: 1, flexWrap: "nowrap" }]}
           >
-            <Ionicons name="filter-outline" size={17} color={color.muted} />
+            <Ionicons name="options-outline" size={20} color={color.accent} />
+            <Text numberOfLines={1} style={[ui.text, { flex: 1 }]}>
+              {family === "all"
+                ? "All " + type
+                : family === "two-look"
+                  ? "2-look " + type
+                  : familyLabel(family)}
+              {pbSort
+                ? " · " +
+                  (pbSort === "fastest" ? "Fastest first" : "Slowest first")
+                : ""}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={color.muted} />
           </Pressable>
-          {sortPicker && (
-            <View
-              style={{
-                position: "absolute",
-                top: 42,
-                left: 0,
-                width: 190,
-                padding: 8,
-                gap: 4,
-                backgroundColor: color.surface,
-                borderColor: color.line,
-                borderWidth: 1,
-                borderRadius: 12,
-                shadowColor: "#000000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.16,
-                shadowRadius: 10,
-                elevation: 8,
-              }}
-            >
-              {pbSort && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setPbSort(null);
-                    setSortPicker(false);
-                  }}
-                  style={{ paddingHorizontal: 10, paddingVertical: 8 }}
-                >
-                  <Text style={ui.badge}>Remove filter</Text>
-                </Pressable>
-              )}
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setPbSort("fastest");
-                  setSortPicker(false);
-                }}
-                style={{ paddingHorizontal: 10, paddingVertical: 8 }}
-              >
-                <Text style={ui.badge}>Fastest to slowest</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setPbSort("slowest");
-                  setSortPicker(false);
-                }}
-                style={{ paddingHorizontal: 10, paddingVertical: 8 }}
-              >
-                <Text style={ui.badge}>Slowest to fastest</Text>
-              </Pressable>
-            </View>
-          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: family === "two-look" }}
+            style={[
+              ui.chip,
+              { justifyContent: "center" },
+              family === "two-look" && ui.selected,
+            ]}
+            onPress={() =>
+              setFamily(family === "two-look" ? "all" : "two-look")
+            }
+          >
+            <Text style={ui.text}>
+              {family === "two-look" ? "Show all" : "2-look"}
+            </Text>
+          </Pressable>
         </View>
+        {showPreset && (
+          <View style={{ gap: 8, marginTop: 14 }}>
+            <Button
+              title={"I know all 2-look " + type + " algorithms"}
+              onPress={() => answerPreset(true)}
+            />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => answerPreset(false)}
+              style={{ alignItems: "center", padding: 12 }}
+            >
+              <Text style={ui.subtitle}>I’ll choose individual cases</Text>
+            </Pressable>
+          </View>
+        )}
+        {sortPicker && (
+          <Sheet
+            title={"Filter " + type}
+            closeLabel="Done"
+            onClose={() => setSortPicker(false)}
+          >
+            <Text style={[ui.text, { marginBottom: 10 }]}>Cases</Text>
+            <View style={ui.grid}>
+              {["all", "two-look", ...allFamilies].map((name) => (
+                <Pressable
+                  key={name}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: family === name }}
+                  onPress={() => setFamily(name)}
+                  style={[
+                    ui.chip,
+                    { justifyContent: "center" },
+                    family === name && ui.selected,
+                  ]}
+                >
+                  <Text style={ui.text}>
+                    {name === "all"
+                      ? "All " + type
+                      : name === "two-look"
+                        ? "2-look"
+                        : familyLabel(name)}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text style={[ui.text, { marginTop: 22, marginBottom: 10 }]}>
+              Sort by
+            </Text>
+            <View style={ui.grid}>
+              {([null, "fastest", "slowest"] as const).map((sort) => (
+                <Pressable
+                  key={sort ?? "default"}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: pbSort === sort }}
+                  onPress={() => setPbSort(sort)}
+                  style={[
+                    ui.chip,
+                    { justifyContent: "center" },
+                    pbSort === sort && ui.selected,
+                  ]}
+                >
+                  <Text style={ui.text}>
+                    {sort === null
+                      ? "Family"
+                      : sort === "fastest"
+                        ? "Fastest PB"
+                        : "Slowest PB"}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </Sheet>
+        )}
         {caseGroups.map((group) => (
           <View key={group.title} style={{ marginTop: 18 }}>
             <Text style={[ui.label, { fontSize: 15, marginBottom: 8 }]}>

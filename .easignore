@@ -16,3 +16,5 @@ credentials.json
 .aws/
 .agents/
 .codex/
+
+generated/

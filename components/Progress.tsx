@@ -1,3 +1,4 @@
+import { eventOf, trainer } from "../domain/events";
 import { useMemo, useState } from "react";
 import { useResponsiveLayout } from "./responsive";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -50,18 +51,18 @@ export function Progress({ store }: { store: Store }) {
         ? singleRecord
         : averages.find((a) => a.window === selected.window)?.record
       : null;
+  const practice = trainer(eventOf(session));
   const details =
     selectedRecord && selected ? (
       <ProgressDetails
         record={selectedRecord}
         window={selected.window}
-        practice={
-          session.id === "oll-practice" || session.id === "pll-practice"
-        }
+        event={eventOf(session)}
+        bright={store.preferences.bright}
         onClose={() => setSelected(null)}
       />
     ) : null;
-  if (session.id === "oll-practice" || session.id === "pll-practice") {
+  if (practice) {
     return (
       <>
         <ScrollView
@@ -112,16 +113,13 @@ export function Progress({ store }: { store: Store }) {
                 </Text>
                 <CaseImage
                   setup={solve?.scramble ?? ""}
-                  oll={session.id === "oll-practice"}
+                  oll={practice === "OLL"}
                   size={176}
                 />
               </Pressable>
             ))}
           </View>
-          <LearnedProgress
-            store={store}
-            type={session.id === "oll-practice" ? "OLL" : "PLL"}
-          />
+          <LearnedProgress store={store} type={practice} />
         </ScrollView>
         {details}
       </>

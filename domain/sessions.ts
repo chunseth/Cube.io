@@ -1,4 +1,4 @@
-import { Session } from "./models";
+import { Session, Store } from "./models";
 export const DEFAULT_SESSION_NAME = "Default Session";
 export const PRACTICE_SESSIONS = [
   { id: "oll-practice", name: "OLL Practice" },
@@ -29,4 +29,28 @@ export function ensurePracticeSessions(sessions: Session[]): Session[] {
           ],
     normalized,
   );
+}
+
+export function orderSessions(
+  sessions: Session[],
+  active: string,
+  order: string[] = [],
+) {
+  const remaining = new Map(sessions.map((s) => [s.id, s]));
+  const sorted: Session[] = [];
+  for (const id of [active, ...order]) {
+    const session = remaining.get(id);
+    if (session) sorted.push(session);
+    remaining.delete(id);
+  }
+  return sorted.concat([...remaining.values()]);
+}
+
+export function activateSession(store: Store, id: string): Store {
+  if (!store.sessions.some((s) => s.id === id)) return store;
+  return {
+    ...store,
+    activeSessionId: id,
+    sessions: orderSessions(store.sessions, id),
+  };
 }
