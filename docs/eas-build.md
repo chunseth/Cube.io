@@ -14,7 +14,7 @@ The project is linked to [@esht/cube-io](https://expo.dev/accounts/esht/projects
 
 All profiles use Node 24.14.1. EAS selects its SDK-compatible iOS build image. Development profiles use `expo-dev-client`; after installing a development build, run `npx expo start --dev-client` to connect it to the local app source.
 
-App version `1.0.0` is explicit in `app.json`. EAS manages build numbers remotely and increments the native build number automatically for production builds.
+App version `1.3.0` is explicit in `app.json`. EAS manages build numbers remotely and increments the native build number automatically for production builds.
 
 Keep `expo-file-system` pinned to `58.0.11` while using `expo-modules-core` `58.0.26`. The precompiled iOS framework from `expo-file-system` `58.0.18` imports symbols absent from that core version, causing build 8 to terminate at launch. On macOS with Xcode installed, run `node --test tests/ios-linkage.cjs` to check the precompiled release and simulator frameworks. Test a cold launch of the native app before submitting it. Expo Go uses its own native frameworks.
 
@@ -26,7 +26,7 @@ The app keeps the same bundle identifier across profiles. Installing a device pr
 
 ## App Store Connect submission
 
-After a successful production build, use `npm run submit:ios` and select the build to upload. The first submission asks for App Store Connect authentication and the app's numeric Apple ID. Once the App Store Connect record exists, its ID can be saved as `submit.production.ios.ascAppId` in `eas.json` to make submissions repeatable. Apple account IDs, team IDs, and signing secrets are supplied by the account owner.
+Run `npm run build:ios -- --auto-submit` to queue a production build and upload it on success. To upload an existing build, use `npm run submit:ios` and select it. The production submission profile targets [Cubing.io](https://apps.apple.com/us/app/cubing-io/id6826920148) in App Store Connect. EAS manages the submission credentials.
 
 This setup creates no build or submission by itself. Running a build command queues an EAS build. Submission uploads the selected production archive to App Store Connect for processing; release remains controlled through App Store Connect.
 
