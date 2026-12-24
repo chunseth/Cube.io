@@ -61,6 +61,8 @@ export async function loadStore(): Promise<Store> {
   );
   if (!sessionColumns.some((c) => c.name === "created_at"))
     await db.execAsync("ALTER TABLE sessions ADD COLUMN created_at INTEGER");
+  if (!sessionColumns.some((c) => c.name === "draft"))
+    await db.execAsync("ALTER TABLE sessions ADD COLUMN draft TEXT");
   const solveColumns = await db.getAllAsync<{ name: string }>(
     "PRAGMA table_info(solves)",
   );
@@ -70,6 +72,10 @@ export async function loadStore(): Promise<Store> {
     );
   if (!solveColumns.some((c) => c.name === "phases"))
     await db.execAsync("ALTER TABLE solves ADD COLUMN phases TEXT");
+  if (!solveColumns.some((c) => c.name === "event_score"))
+    await db.execAsync("ALTER TABLE solves ADD COLUMN event_score TEXT");
+  if (!solveColumns.some((c) => c.name === "details"))
+    await db.execAsync("ALTER TABLE solves ADD COLUMN details TEXT");
   const row = await db.getFirstAsync<{ json: string }>(
     "SELECT json FROM app_state WHERE id=1",
   );
@@ -82,6 +88,7 @@ export async function loadStore(): Promise<Store> {
       has_ao5: number;
       created_at: number | null;
       event: string;
+      draft: string | null;
     }>("SELECT * FROM sessions ORDER BY rowid");
     const solves = await db.getAllAsync<{
       id: string;
@@ -93,6 +100,8 @@ export async function loadStore(): Promise<Store> {
       created_at: number;
       comment: string;
       phases: string | null;
+      event_score: string | null;
+      details: string | null;
     }>("SELECT * FROM solves ORDER BY created_at DESC");
     const restored: Store = {
       ...base,
@@ -103,6 +112,7 @@ export async function loadStore(): Promise<Store> {
         hasAo5: !!s.has_ao5,
         createdAt: s.created_at ?? undefined,
         event: s.event,
+        draft: s.draft ? JSON.parse(s.draft) : undefined,
         solves: solves
           .filter((x) => x.session_id === s.id)
           .map((x) => ({
@@ -113,6 +123,8 @@ export async function loadStore(): Promise<Store> {
             source: x.entry_type,
             createdAt: x.created_at,
             comment: x.comment,
+            details: x.details ? JSON.parse(x.details) : undefined,
+            score: x.event_score ? JSON.parse(x.event_score) : undefined,
             phasesMs: x.phases ? JSON.parse(x.phases) : undefined,
           })),
       })),
@@ -174,18 +186,19 @@ async function persistStore(store: Store) {
       const old = oldSessions.get(session.id);
       if (old === session) continue;
       await db.runAsync(
-        "INSERT INTO sessions(id,name,has_ao5,event,created_at) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,has_ao5=excluded.has_ao5,event=excluded.event,created_at=excluded.created_at",
+        "INSERT INTO sessions(id,name,has_ao5,event,created_at,draft) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,has_ao5=excluded.has_ao5,event=excluded.event,created_at=excluded.created_at,draft=excluded.draft",
         session.id,
         session.name,
         session.hasAo5 ? 1 : 0,
         session.event ?? "333",
         session.createdAt ?? Date.now(),
+        session.draft ? JSON.stringify(session.draft) : null,
       );
       const oldSolves = new Map((old?.solves ?? []).map((s) => [s.id, s]));
       for (const s of session.solves)
         if (oldSolves.get(s.id) !== s)
           await db.runAsync(
-            "INSERT INTO solves(id,session_id,raw_time_ms,scramble,penalty,entry_type,created_at,comment,phases) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET session_id=excluded.session_id,raw_time_ms=excluded.raw_time_ms,penalty=excluded.penalty,comment=excluded.comment,phases=excluded.phases",
+            "INSERT INTO solves(id,session_id,raw_time_ms,scramble,penalty,entry_type,created_at,comment,phases,event_score,details) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET session_id=excluded.session_id,raw_time_ms=excluded.raw_time_ms,penalty=excluded.penalty,comment=excluded.comment,phases=excluded.phases,event_score=excluded.event_score,details=excluded.details",
             s.id,
             session.id,
             s.timeMs,
@@ -195,6 +208,8 @@ async function persistStore(store: Store) {
             s.createdAt,
             s.comment ?? "",
             s.phasesMs ? JSON.stringify(s.phasesMs) : null,
+            s.score ? JSON.stringify(s.score) : null,
+            s.details ? JSON.stringify(s.details) : null,
           );
     }
     const { sessions, ...rest } = store;

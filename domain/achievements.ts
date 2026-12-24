@@ -1,3 +1,10 @@
+import { EventId, eventOf, trainer, events } from "./events";
+import {
+  goalsFor,
+  scoreBests,
+  scoredEvent,
+  windowLabel,
+} from "./eventMilestones";
 import { Session, Solve, Store } from "./models";
 import { average, resultMs } from "./statistics";
 
@@ -19,12 +26,12 @@ export type AchievementBanner = {
   id: string;
   text: string;
   keys: string[];
+  event?: EventId;
+  world?: boolean;
 };
-const thresholds = [30, 25, 20, 15, 12, 10];
 const solveCounts = [100, 500, 1000, 2000, 5000, 10000];
 const learningCounts = { OLL: [1, 5, 20, 29, 50, 57], PLL: [1, 10, 21] };
-const practiceIds = new Set(["oll-practice", "pll-practice"]);
-const speedPrefix = "global:333:";
+
 const valueFor = (solves: Solve[], window: RecordWindow) =>
   window === 1
     ? solves[0]
@@ -33,8 +40,7 @@ const valueFor = (solves: Solve[], window: RecordWindow) =>
     : average(solves, window);
 const displayValue = (value: number, window: RecordWindow) =>
   window === 1 ? value : Math.round(value / 10) * 10;
-export const recordLabel = (window: RecordWindow) =>
-  window === 1 ? "single" : window === 3 ? "mo3" : `ao${window}`;
+export const recordLabel = windowLabel;
 
 type Bests = Map<RecordWindow, number>;
 const recordsCache = new WeakMap<Solve[], Bests>();
@@ -101,52 +107,94 @@ function learningMilestones(store: Store) {
   return milestones;
 }
 
-type Candidate = { key: string; text: string; priority: number };
+type Candidate = {
+  key: string;
+  text: string;
+  priority: number;
+  event?: EventId;
+  world?: boolean;
+};
 function evaluate(store: Store, previous?: Store, now = Date.now()) {
   const achievements = { ...store.achievements };
-  // Replace the old per-session speed awards, including accidental trainer awards.
-  for (const key of Object.keys(achievements))
-    if (key.startsWith(speedPrefix) || /^[^:]+:(sub-\d+|solves-\d+)$/.test(key))
-      delete achievements[key];
-  const candidates: Candidate[] = [];
-  const attemptIds = new Set(store.attempts.map((a) => a.id));
-  let total = 0;
-  const bests: Bests = new Map();
-  for (const session of store.sessions) {
+  // Rebuild current event awards so edits and removals retract invalid goals.
+  for (const key of Object.keys(achievements)) {
+    const [scope, event] = key.split(":");
     if (
-      practiceIds.has(session.id) ||
-      (session.event && session.event !== "333")
+      (scope === "global" &&
+        Object.prototype.hasOwnProperty.call(events, event)) ||
+      /^[^:]+:(sub-\d+|solves-\d+)$/.test(key)
     )
-      continue;
-    const solves = session.solves.some((s) => attemptIds.has(s.id))
-      ? session.solves.filter((s) => !attemptIds.has(s.id))
-      : session.solves;
-    total += solves.length;
-    const old = previous?.sessions.find((s) => s.id === session.id)?.solves;
-    for (const [window, value] of sessionBests(solves, old))
-      bests.set(window, Math.min(bests.get(window) ?? Infinity, value));
+      delete achievements[key];
   }
-  const add = (key: string, text: string, priority: number) => {
-    achievements[key] = store.achievements[key] ?? now;
-    candidates.push({ key, text, priority });
-  };
-  for (const [window, value] of bests) {
-    for (const threshold of thresholds) {
-      if (value < threshold * 1000)
-        add(
-          `${speedPrefix}${recordLabel(window)}:sub-${threshold}`,
-          `First sub-${threshold} ${window === 1 ? "solve" : recordLabel(window)}`,
-          1000 + (30 - threshold) * 100 + window,
-        );
+  const candidates: Candidate[] = [];
+  const attempts = new Map(store.attempts.map((a) => [a.id, a]));
+  const progress = new Map<
+    EventId,
+    { count: number; bests: Map<number, number> }
+  >();
+  for (const session of store.sessions) {
+    if (!session.solves.length) continue;
+    const event = eventOf(session);
+    const practice = trainer(event);
+    const eligible = (s: Solve) => {
+      const attempt = attempts.get(s.id);
+      return practice
+        ? attempt?.mode === "execution" &&
+            attempt.caseId.startsWith(practice.toLowerCase() + "-")
+        : !attempt;
+    };
+    const solves = session.solves.every(eligible)
+      ? session.solves
+      : session.solves.filter(eligible);
+    if (!solves.length) continue;
+    const entry = progress.get(event) ?? {
+      count: 0,
+      bests: new Map<number, number>(),
+    };
+    progress.set(event, entry);
+    const old = previous?.sessions.find((s) => s.id === session.id)?.solves;
+    // Compute complete windows locally before merging personal bests by event.
+    const scored = scoredEvent(event);
+    entry.count += scored ? 0 : solves.length;
+    const results = scored
+      ? scoreBests(event, solves)
+      : sessionBests(solves, old);
+    for (const [window, value] of results) {
+      const score = scored ? value : value / 10;
+      const best = entry.bests.get(window);
+      if (
+        best === undefined ||
+        (event === "333mbf" ? score > best : score < best)
+      )
+        entry.bests.set(window, score);
     }
   }
-  for (const n of solveCounts)
-    if (total >= n)
-      add(
-        `global:333:solves-${n}`,
-        `${n.toLocaleString("en-US")} solves completed`,
-        n / 100000,
-      );
+  const add = (candidate: Candidate) => {
+    achievements[candidate.key] = store.achievements[candidate.key] ?? now;
+    candidates.push(candidate);
+  };
+  for (const [event, { count, bests }] of progress) {
+    for (const [window, value] of bests) {
+      for (const goal of goalsFor(event, window)) {
+        if (event === "333mbf" ? value >= goal.target : value <= goal.target)
+          add({
+            key: goal.key,
+            text: goal.text,
+            priority: goal.priority,
+            world: goal.world,
+            event,
+          });
+      }
+    }
+    for (const n of solveCounts)
+      if (count >= n)
+        add({
+          key: `global:${event}:solves-${n}`,
+          text: `${n.toLocaleString("en-US")} ${trainer(event) ? "executions" : "solves"} completed`,
+          priority: n / 100000,
+          event,
+        });
+  }
   const learning = learningMilestones(store);
   for (const milestone of learning)
     achievements[milestone.key] = achievements[milestone.key] ?? now;
@@ -164,6 +212,7 @@ function scrollFor(
   id: string,
   previous?: Session,
 ): RecordScroll | null {
+  if (scoredEvent(eventOf(session))) return null;
   const index = session.solves.findIndex((s) => s.id === solveId);
   if (index < 0) return null;
   const appended =
@@ -227,7 +276,7 @@ export function achievementReducer(
   const previous = state.store;
   const result = evaluate(action.fn(previous), previous, action.now);
   const store = result.store;
-  const isNew = (key: string) => !previous.achievements[key];
+  const isNew = (key: string) => previous.achievements[key] === undefined;
   const newLearning = result.learning.filter((m) => isNew(m.key));
   let candidates: Candidate[] = [];
   if (action.context?.learning === "setup") {
@@ -249,7 +298,12 @@ export function achievementReducer(
     if (oldSession?.solves === session.solves) continue;
     for (const solve of session.solves) {
       const old = previousSolves.get(solve.id);
-      if (!old || old.timeMs !== solve.timeMs || old.penalty !== solve.penalty)
+      if (
+        !old ||
+        old.timeMs !== solve.timeMs ||
+        old.penalty !== solve.penalty ||
+        old.score !== solve.score
+      )
         resultsChanged = true;
     }
     const added = session.solves.find((s) => !previousSolves.has(s.id));
@@ -276,12 +330,14 @@ export function achievementReducer(
       .sort((a, b) => b.priority - a.priority)
       .slice(0, 1);
   const banners = state.banners.filter((b) =>
-    b.keys.every((key) => !!store.achievements[key]),
+    b.keys.every((key) => store.achievements[key] !== undefined),
   );
   for (const candidate of candidates)
     banners.push({
       id: `${candidate.key}:${action.now}`,
       text: candidate.text,
+      event: candidate.event,
+      world: candidate.world,
       keys: [candidate.key],
     });
   return { store, banners, record };

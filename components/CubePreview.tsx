@@ -6,21 +6,9 @@ import { caseDiagramSVG } from "../domain/caseDiagram";
 import { canonicalCube } from "../domain/lastLayer";
 import { projectCube, projectRecognitionCube } from "../domain/cubeProjection";
 import { ui } from "./theme";
-const colors: Record<string, string> = {
-  U: "#f4d45b",
-  R: "#e7a75f",
-  F: "#61a88b",
-  D: "#fbfbf4",
-  L: "#d96568",
-  B: "#709fc4",
-};
-const scrambleColors: Record<string, string> = {
-  ...colors,
-  U: colors.D,
-  D: colors.U,
-  R: colors.L,
-  L: colors.R,
-};
+import { cubePalette, stickerOutline } from "../domain/puzzleColors";
+const colors = cubePalette(false);
+const scrambleColors = cubePalette(true);
 export function cubeState(notation: string) {
   try {
     return new Cube().move(notation).asString();
@@ -178,18 +166,7 @@ export function CubeNet({
   bright?: boolean;
 }) {
   const state = useMemo(() => cubeState(notation), [notation]);
-  const palette: Record<string, string> = bright
-    ? {
-        U: whiteTop ? "#ffffff" : "#ffeb00",
-        D: whiteTop ? "#ffeb00" : "#ffffff",
-        R: whiteTop ? "#ff2437" : "#ff8300",
-        L: whiteTop ? "#ff8300" : "#ff2437",
-        F: "#00ed70",
-        B: "#1684ff",
-      }
-    : whiteTop
-      ? scrambleColors
-      : colors;
+  const palette = cubePalette(whiteTop, bright);
   if (!state)
     return <Text style={ui.error}>This case needs a valid cube setup.</Text>;
   const faces = [
@@ -220,7 +197,7 @@ export function CubeNet({
               height={9.2}
               rx={0.6}
               fill={palette[state[face * 9 + i]]}
-              stroke="#07101a"
+              stroke={stickerOutline}
               strokeWidth={0.8}
             />
           )),

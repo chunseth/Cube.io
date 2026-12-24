@@ -14,11 +14,13 @@ export function SessionPicker({
   update,
   close,
   create = false,
+  guided = false,
 }: {
   store: Store;
   update: (fn: (s: Store) => Store) => void;
   close: () => void;
   create?: boolean;
+  guided?: boolean;
 }) {
   const [step, setStep] = useState<"list" | "edit" | "delete">(
     create ? "edit" : "list",
@@ -150,11 +152,25 @@ export function SessionPicker({
         </>
       ) : (
         <>
-          {!target && <EventPicker event={event} select={setEvent} />}
+          {guided && (
+            <Text
+              style={[ui.subtitle, { color: color.accent, marginBottom: 12 }]}
+            >
+              Pick another event, then tap Create session. Nothing here will be
+              saved.
+            </Text>
+          )}
+          {!target && (
+            <EventPicker event={event} select={setEvent} guided={guided} />
+          )}
           <Text style={ui.text}>Session name</Text>
           <TextInput
             accessibilityLabel="Session name"
-            placeholder={events[event]}
+            placeholder={
+              guided && event === "333"
+                ? "Choose an event above"
+                : events[event]
+            }
             placeholderTextColor={color.muted}
             keyboardAppearance="dark"
             style={ui.input}
@@ -164,7 +180,7 @@ export function SessionPicker({
           />
           <Button
             title={target ? "Save name" : "Create session"}
-            disabled={!!target && !name.trim()}
+            disabled={guided ? event === "333" : !!target && !name.trim()}
             onPress={() => {
               const id = uid(),
                 createdAt = Date.now();

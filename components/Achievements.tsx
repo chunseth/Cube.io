@@ -22,6 +22,10 @@ import {
 } from "../domain/achievements";
 import { formatAverage, formatTime } from "../domain/statistics";
 import { color } from "./theme";
+import { events, trainer } from "../domain/events";
+import { scoredEvent } from "../domain/eventMilestones";
+import { EventIcon } from "./Puzzle";
+import { Ionicons } from "@expo/vector-icons";
 
 const BannerContext = createContext<{
   banner?: Banner;
@@ -86,6 +90,20 @@ export function AchievementBanner() {
     };
   }, [banner?.id, paused, dismiss, reduced, y]);
   if (!banner || paused) return null;
+  const event = banner.event;
+  const accent = banner.world
+    ? "#f4d45b"
+    : event && trainer(event)
+      ? "#bca7ff"
+      : color.accent;
+  const heading = event
+    ? events[event] +
+      (banner.world
+        ? scoredEvent(event)
+          ? " · World-class score"
+          : " · World-class pace"
+        : "")
+    : "";
   return (
     <View
       pointerEvents="box-none"
@@ -104,16 +122,19 @@ export function AchievementBanner() {
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${banner.text}. Dismiss notification`}
+          accessibilityLabel={`${heading ? heading + ". " : ""}${banner.text}. Dismiss notification`}
           accessibilityLiveRegion="polite"
           onPress={() => dismiss(banner.id)}
           style={{
             backgroundColor: color.surface,
-            borderColor: color.accent,
+            borderColor: accent,
             borderWidth: 1,
             borderRadius: 16,
-            paddingHorizontal: 20,
-            paddingVertical: 17,
+            paddingHorizontal: 16,
+            paddingVertical: event ? 11 : 17,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
             shadowColor: "#000",
             shadowOpacity: 0.2,
             shadowRadius: 12,
@@ -121,16 +142,32 @@ export function AchievementBanner() {
             elevation: 10,
           }}
         >
-          <Text
-            style={{
-              color: "#ffffff",
-              fontFamily: "Inter",
-              fontSize: 14,
-              textAlign: "center",
-            }}
-          >
-            {banner.text}
-          </Text>
+          {event && <EventIcon event={event} size={30} tint={accent} />}
+          <View style={{ flex: 1, gap: 3 }}>
+            {event && (
+              <Text
+                style={{
+                  fontFamily: "Inter",
+                  fontSize: 13,
+                  fontWeight: "600",
+                  color: accent,
+                }}
+              >
+                {heading}
+              </Text>
+            )}
+            <Text
+              style={{
+                color: color.ink,
+                fontFamily: "Inter",
+                fontSize: event ? 16 : 14,
+                textAlign: event ? "left" : "center",
+              }}
+            >
+              {banner.text}
+            </Text>
+          </View>
+          {banner.world && <Ionicons name="trophy" size={24} color={accent} />}
         </Pressable>
       </Animated.View>
     </View>

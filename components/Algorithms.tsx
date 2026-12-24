@@ -24,6 +24,7 @@ export type AlgorithmViewState = {
   pbSort: "fastest" | "slowest" | null;
 };
 type Props = {
+  guided?: boolean;
   store: Store;
   update: UpdateStore;
   onExecution: (c: Case) => void;
@@ -34,6 +35,7 @@ type Props = {
   onCloseCase?: () => void;
 };
 export function Algorithms({
+  guided,
   store,
   update,
   onExecution,
@@ -195,6 +197,7 @@ export function Algorithms({
             </Pressable>
           ))}
           <Pressable
+            disabled={guided}
             onPress={() => setSettings(true)}
             style={ui.chip}
             accessibilityLabel="Learning settings"
@@ -202,44 +205,46 @@ export function Algorithms({
             <Ionicons name="settings-outline" size={21} color={color.accent} />
           </Pressable>
         </View>
-        <View style={[ui.row, { marginTop: 12, flexWrap: "nowrap" }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Filter and sort algorithms"
-            onPress={() => setSortPicker(true)}
-            style={[ui.chip, ui.row, { flex: 1, flexWrap: "nowrap" }]}
-          >
-            <Ionicons name="options-outline" size={20} color={color.accent} />
-            <Text numberOfLines={1} style={[ui.text, { flex: 1 }]}>
-              {family === "all"
-                ? "All " + type
-                : family === "two-look"
-                  ? "2-look " + type
-                  : familyLabel(family)}
-              {pbSort
-                ? " · " +
-                  (pbSort === "fastest" ? "Fastest first" : "Slowest first")
-                : ""}
-            </Text>
-            <Ionicons name="chevron-down" size={16} color={color.muted} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: family === "two-look" }}
-            style={[
-              ui.chip,
-              { justifyContent: "center" },
-              family === "two-look" && ui.selected,
-            ]}
-            onPress={() =>
-              setFamily(family === "two-look" ? "all" : "two-look")
-            }
-          >
-            <Text style={ui.text}>
-              {family === "two-look" ? "Show all" : "2-look"}
-            </Text>
-          </Pressable>
-        </View>
+        {!guided && (
+          <View style={[ui.row, { marginTop: 12, flexWrap: "nowrap" }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Filter and sort algorithms"
+              onPress={() => setSortPicker(true)}
+              style={[ui.chip, ui.row, { flex: 1, flexWrap: "nowrap" }]}
+            >
+              <Ionicons name="options-outline" size={20} color={color.accent} />
+              <Text numberOfLines={1} style={[ui.text, { flex: 1 }]}>
+                {family === "all"
+                  ? "All " + type
+                  : family === "two-look"
+                    ? "2-look " + type
+                    : familyLabel(family)}
+                {pbSort
+                  ? " · " +
+                    (pbSort === "fastest" ? "Fastest first" : "Slowest first")
+                  : ""}
+              </Text>
+              <Ionicons name="chevron-down" size={16} color={color.muted} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: family === "two-look" }}
+              style={[
+                ui.chip,
+                { justifyContent: "center" },
+                family === "two-look" && ui.selected,
+              ]}
+              onPress={() =>
+                setFamily(family === "two-look" ? "all" : "two-look")
+              }
+            >
+              <Text style={ui.text}>
+                {family === "two-look" ? "Show all" : "2-look"}
+              </Text>
+            </Pressable>
+          </View>
+        )}
         {showPreset && (
           <View style={{ gap: 8, marginTop: 14 }}>
             <Button
@@ -330,7 +335,9 @@ export function Algorithms({
                             ? ids.filter((id) => id !== c.id)
                             : [...ids, c.id],
                         )
-                      : setCaseId(c.id)
+                      : guided
+                        ? toggleLearned([c.id])
+                        : setCaseId(c.id)
                   }
                   style={[
                     ui.card,
@@ -370,6 +377,7 @@ export function Algorithms({
                           )
                         : toggleLearned([c.id])
                     }
+                    hitSlop={8}
                     style={{ position: "absolute", top: 8, right: 8 }}
                   >
                     <Ionicons
@@ -390,7 +398,9 @@ export function Algorithms({
                             : store.learned.includes(c.id)
                         )
                           ? color.green
-                          : color.muted
+                          : guided
+                            ? color.accent
+                            : color.muted
                       }
                     />
                   </Pressable>

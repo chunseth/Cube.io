@@ -149,7 +149,7 @@ test("first full windows unlock mo3, ao5, ao12, ao100 session records", () => {
     );
     assert.deepEqual(
       state.banners.map((b) => b.text),
-      n === 100 ? ["100 solves completed"] : [],
+      [`First sub-45 ${n === 3 ? "mo3" : "ao" + n}`],
     );
   }
 });
@@ -220,7 +220,11 @@ test("trainers and moved trainer attempts never earn full-solve speed milestones
   const otherEvent = initial({
     sessions: [{ ...session("other", [result]), event: "222" }],
   });
-  assert.equal(Object.keys(otherEvent.store.achievements).length, 0);
+  assert.ok(otherEvent.store.achievements["global:222:single:sub-2"]);
+  assert.equal(
+    otherEvent.store.achievements[speedKey("single", 10)],
+    undefined,
+  );
 });
 
 test("lifetime averages do not combine solves across session boundaries", () => {
@@ -354,4 +358,170 @@ test("dismissed messages never replay on unrelated changes or reload", () => {
   state = add(state, solve("2", 23000));
   assert.equal(state.banners.length, 0);
   assert.equal(state.record.records[0].timeMs, 23000);
+});
+
+const { goalsFor, eventScore, roundSize, scoredEvent } =
+  require("../scripts/load-domain.cjs")("eventMilestones");
+const { events, trainer } = require("../scripts/load-domain.cjs")("events");
+const { benchmarks } = require("../content/eventBenchmarks.json");
+const forEvent = (event, solves = []) =>
+  initial({ sessions: [{ ...session("main", solves), event }] });
+
+test("every ranked event has progressive singles and appropriate world-class round benchmarks", () => {
+  for (const event of Object.keys(events)) {
+    if (trainer(event)) continue;
+    for (const n of event === "333mbf" ? [1] : [1, roundSize(event)]) {
+      const goals = goalsFor(event, n);
+      assert.ok(goals.length >= 6, event);
+      assert.equal(goals.filter((g) => g.world).length, 1, event);
+      assert.ok(goals.at(-1).world, event);
+      assert.equal(new Set(goals.map((g) => g.key)).size, goals.length);
+      for (let i = 1; i < goals.length; i++)
+        assert.ok(
+          event === "333mbf"
+            ? goals[i].target > goals[i - 1].target
+            : goals[i].target < goals[i - 1].target,
+          event,
+        );
+      if (scoredEvent(event)) continue;
+      const expected =
+        event === "fto"
+          ? n === 1
+            ? 13.99
+            : 17.11
+          : benchmarks[event][n === 1 ? "single" : "average"].world;
+      const ms = Math.round(expected * 1000);
+      const prior = Array.from({ length: n - 1 }, (_, i) =>
+        solve("prior" + i, ms),
+      );
+      const state = add(forEvent(event, prior), solve("last", ms));
+      const goal = goals.at(-1);
+      assert.ok(state.store.achievements[goal.key], event);
+      assert.equal(state.banners.length, 1);
+      assert.equal(state.banners[0].event, event);
+      assert.equal(state.banners[0].world, true);
+      assert.deepEqual(state.banners[0].keys, [goal.key]);
+      assert.equal(
+        add(
+          forEvent(
+            event,
+            prior.map((s) => ({ ...s, timeMs: ms + 10 })),
+          ),
+          solve("last", ms + 10),
+        ).store.achievements[goal.key],
+        undefined,
+      );
+      assert.equal(
+        goalsFor(event, 12).some((g) => g.world),
+        false,
+      );
+    }
+  }
+});
+
+test("event records merge within an event but rolling averages never cross sessions", () => {
+  const a = {
+    ...session("a", [solve("1", 600), solve("2", 600)]),
+    event: "222",
+  };
+  const b = {
+    ...session("b", [solve("3", 600), solve("4", 600)]),
+    event: "222",
+  };
+  const base = initial({ sessions: [a, b, session("main")] });
+  assert.equal(base.banners.length, 0);
+  assert.ok(base.store.achievements["global:222:single:at-most-0.6"]);
+  assert.equal(
+    base.store.achievements["global:222:ao5:at-most-1.3"],
+    undefined,
+  );
+  assert.equal(
+    add(base, solve("repeat", 700), "b").banners.some((b) =>
+      b.keys[0].includes(":single:"),
+    ),
+    false,
+  );
+  assert.equal(add(base, solve("other", 4320)).banners[0].event, "333");
+  const oh = add(forEvent("333oh"), solve("oh", 7520));
+  assert.equal(oh.banners[0].world, true);
+  assert.equal(penalty(oh, "oh", "+2").banners.length, 0);
+  assert.equal(penalty(oh, "oh", "DNF").banners.length, 0);
+});
+
+test("Fewest Moves requires a valid move count, handles score edits, DNFs and a rounded mean", () => {
+  const fmc = (id, moves) => ({
+    ...solve(id, 3000000),
+    score: { event: "333fm", moves },
+  });
+  let state = add(forEvent("333fm"), solve("a", 1234));
+  assert.equal(state.banners.length, 0);
+  assert.equal(state.record, null);
+  const edit = (state, moves) =>
+    update(state, (s) => ({
+      ...s,
+      sessions: [{ ...s.sessions[0], solves: [fmc("a", moves)] }],
+    }));
+  for (const moves of [0, -1, 81, 2.4])
+    assert.equal(edit(state, moves).banners.length, 0);
+  state = edit(state, 19);
+  assert.equal(state.banners[0].world, true);
+  assert.equal(edit(state, 20).banners.length, 0);
+  assert.equal(penalty(state, "a", "DNF").banners.length, 0);
+  state = add(add(dismiss(state), fmc("b", 22)), fmc("c", 23));
+  assert.equal(state.banners[0].world, true);
+  assert.ok(state.store.achievements["global:333fm:mo3:moves-21.33"]);
+  assert.equal(
+    penalty(state, "b", "DNF").store.achievements[
+      "global:333fm:mo3:moves-21.33"
+    ],
+    undefined,
+  );
+  assert.equal(eventScore("333fm", { ...fmc("x", 19), timeMs: 3600001 }), null);
+});
+
+test("Multi-Blind uses solved minus missed, never the timer alone", () => {
+  const multi = (solved, attempted, ms = 600000) => ({
+    ...solve("a", ms),
+    score: { event: "333mbf", solved, attempted },
+  });
+  for (const invalid of [
+    solve("a", 1000),
+    multi(1, 2),
+    multi(3, 2),
+    multi(2, 5),
+    multi(2, 2, 1201000),
+    multi(34, 34, 3601000),
+  ])
+    assert.equal(add(forEvent("333mbf"), invalid).banners.length, 0);
+  const state = add(forEvent("333mbf"), multi(36, 38));
+  assert.equal(state.banners[0].text, "34+ points");
+  assert.equal(state.banners[0].world, true);
+  assert.equal(add(forEvent("333mbf"), multi(35, 38)).banners[0].world, false);
+  assert.equal(penalty(state, "a", "DNF").banners.length, 0);
+});
+
+test("execution trainers have independent practice goals and no world rank", () => {
+  for (const event of ["oll", "pll"]) {
+    const result = solve("a", 1500);
+    const attempt = {
+      ...result,
+      caseId: event === "oll" ? "oll-01" : "pll-ua",
+      mode: "execution",
+    };
+    const state = add(
+      initial({
+        sessions: [session(event + "-practice")],
+        attempts: [attempt],
+      }),
+      result,
+      event + "-practice",
+    );
+    assert.equal(state.banners[0].event, event);
+    assert.equal(state.banners[0].world, false);
+    assert.equal(state.store.achievements[speedKey("single", 10)], undefined);
+    assert.equal(
+      goalsFor(event, 1).some((g) => g.world),
+      false,
+    );
+  }
 });

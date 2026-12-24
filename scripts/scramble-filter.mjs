@@ -219,10 +219,100 @@ export async function allowedState(event, moves) {
   if (event === "sq1") return validSquare(model, moves);
   return !tooClose(event, model, model.defaultPattern().applyAlg(moves));
 }
+// On Megaminx, R++ = L2 Lv2' and D++ = U2 Uv2'. Carry the rotation
+// forward by relabeling later turns, leaving the puzzle in a fixed grip.
+const minxCycles = {
+  R: ["U FL BL F DL", "D BR FR B R"],
+  D: ["F BL R L BR", "B FR DL DR FL"],
+};
+function minxFaceTurns(text) {
+  const faces = new Map();
+  const result = [];
+  for (const move of text.split(/\s+/)) {
+    if (/^U'?$/.test(move)) {
+      result.push((faces.get("U") ?? "U") + move.slice(1));
+      continue;
+    }
+    if (!/^[RD](\+\+|--)$/.test(move)) return null;
+    const face = move[0] === "R" ? "L" : "U";
+    const forward = move[1] === "+";
+    result.push((faces.get(face) ?? face) + (forward ? "2" : "2'"));
+    for (const cycle of minxCycles[move[0]]) {
+      const names = cycle.split(" ");
+      const previous = names.map((name) => faces.get(name) ?? name);
+      names.forEach((name, i) =>
+        faces.set(name, previous[(i + (forward ? 1 : 4)) % 5]),
+      );
+    }
+  }
+  return result.join(" ");
+}
+
+const opposite = { R: "L", U: "D", F: "B", L: "R", D: "U", B: "F" };
+const rotation = { R: "x", L: "x", U: "y", D: "y", F: "z", B: "z" };
+// A blind orientation adjustment may cancel the preceding face turn.
+function combineTurns(moves) {
+  const result = [];
+  const suffixes = [null, "", "2", "'"];
+  for (const move of moves) {
+    const layer = move.replace(/[2']$/, "");
+    const previous = result.at(-1);
+    if (previous?.replace(/[2']$/, "") !== layer) {
+      result.push(move);
+      continue;
+    }
+    result.pop();
+    const turns =
+      (suffixes.indexOf(previous.slice(layer.length)) +
+        suffixes.indexOf(move.slice(layer.length))) %
+      4;
+    if (turns) result.push(layer + suffixes[turns]);
+  }
+  return result.join(" ");
+}
+export function formatScramble(event, text) {
+  if (event === "oll" || event === "pll") return text;
+  if (/(^|\s)[MES][2']?(?=\s|$)/.test(text)) return null;
+  if (event === "minx") return minxFaceTurns(text);
+  if (!/^(222|333|444|555|666|777)/.test(event))
+    return /[URFDLB]w/.test(text) ? null : text;
+  const size = Number(event[0]);
+  const result = [];
+  for (const move of text.split(/\s+/)) {
+    if (/^[URFDLBxyz][2']?$/.test(move)) {
+      result.push(move);
+      continue;
+    }
+    const wide = /^(\d*)([URFDLB]w|[urfdlb])([2']?)$/.exec(move);
+    // Retry unexpected moves (including M/E/S) instead of dropping a turn.
+    if (!wide || size < 3) return null;
+    const width = Number(wide[1] || 2);
+    const face = wide[2][0].toUpperCase();
+    const suffix = wide[3];
+    if (width >= 2 && width <= Math.floor(size / 2)) {
+      result.push((width === 3 ? "3" : "") + face + "w" + suffix);
+      continue;
+    }
+    // 3×3 and 5×5 blind scramblers can rotate the majority of the layers
+    // to randomize orientation. Use the opposite turn and a cube rotation
+    // to preserve that orientation, e.g. 3Rw on a 5×5 becomes Lw x.
+    if (!event.endsWith("bf") || width !== (size + 1) / 2) return null;
+    const inverse = suffix === "2" ? "2" : suffix ? "" : "'";
+    result.push(
+      opposite[face] + (size === 5 ? "w" : "") + suffix,
+      rotation[face] + ("RUF".includes(face) ? suffix : inverse),
+    );
+  }
+  return combineTurns(result);
+}
 export async function practiceScramble(event) {
   for (let i = 0; i < 24; i++) {
     const moves = await randomScrambleForEvent(event);
-    if (await allowedState(event, moves)) return moves.toString();
+    const text = formatScramble(event, moves.toString());
+    if (!text) continue;
+    if (/^[4567]/.test(event) && !/\b[URFDLB]w/.test(text)) continue;
+    if (/^[67]/.test(event) && !/\b3[URFDLB]w/.test(text)) continue;
+    if (await allowedState(event, text)) return text;
   }
   throw new Error("No eligible scramble");
 }

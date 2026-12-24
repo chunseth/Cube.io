@@ -1,6 +1,7 @@
 import { Text, View } from "react-native";
 import { AverageRecord } from "../domain/progress";
 import { formatAverage, resultMs } from "../domain/statistics";
+import { scrambleText } from "../domain/tournament";
 import { solveTitle } from "../domain/solveList";
 import { PuzzlePreview } from "./Puzzle";
 import { EventId } from "../domain/events";
@@ -54,7 +55,7 @@ export function ProgressDetails({
             selectable
             style={[ui.text, { lineHeight: 24, marginBottom: 16 }]}
           >
-            {record.entries[0].solve.scramble}
+            {scrambleText(record.entries[0].solve)}
           </Text>
           <View style={{ alignItems: "center" }}>
             <PuzzlePreview
@@ -118,7 +119,7 @@ export function ProgressDetails({
                 />
               </View>
               <Text selectable style={[ui.text, { lineHeight: 23 }]}>
-                {solve.scramble}
+                {scrambleText(solve)}
               </Text>
             </View>
           ))}

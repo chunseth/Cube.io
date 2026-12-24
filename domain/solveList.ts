@@ -22,6 +22,9 @@ export function selectSolves(
           [
             solveTitle(s),
             s.scramble,
+            ...(s.details?.event === "333mbf"
+              ? s.details.scrambles
+              : [s.details?.solution ?? ""]),
             s.comment ?? "",
             new Date(s.createdAt).toLocaleString(),
           ].some((v) => v.toLowerCase().includes(query))),
@@ -34,6 +37,20 @@ export function selectSolves(
       return (options.direction === "ascending" ? 1 : -1) * difference;
     });
 }
+export function removeSolve(store: Store, solveId: string): Store {
+  return {
+    ...store,
+    attempts: store.attempts.filter((attempt) => attempt.id !== solveId),
+    sessions: store.sessions.map((session) => {
+      if (!session.solves.some((solve) => solve.id === solveId)) return session;
+      return {
+        ...session,
+        solves: session.solves.filter((solve) => solve.id !== solveId),
+      };
+    }),
+  };
+}
+
 export function moveSolve(
   store: Store,
   solveId: string,

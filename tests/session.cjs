@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { selectSolves, moveSolve, solveTitle } =
+const { selectSolves, moveSolve, removeSolve, solveTitle } =
   require("../scripts/load-domain.cjs")("solveList");
 const solve = (id, timeMs, createdAt, penalty = "none", comment = "") => ({
   id,
@@ -90,4 +90,17 @@ test("moving preserves solve fields and chronological order without duplication"
   assert.equal(store.sessions[0].solves.length, 1);
   assert.equal(moveSolve(store, "a", "missing"), store);
   assert.equal(moveSolve(store, "a", "source"), store);
+});
+
+test("deleting a solve removes only that time and its linked attempt", () => {
+  const other = { id: "other", solves: [c] };
+  const store = {
+    sessions: [{ id: "practice", solves: [a, b] }, other],
+    attempts: [a, c],
+  };
+  const next = removeSolve(store, a.id);
+  assert.deepEqual(next.sessions[0].solves, [b]);
+  assert.deepEqual(next.attempts, [c]);
+  assert.equal(next.sessions[1], other);
+  assert.deepEqual(store.sessions[0].solves, [a, b]);
 });

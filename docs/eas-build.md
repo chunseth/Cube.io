@@ -14,7 +14,9 @@ The project is linked to [@esht/cube-io](https://expo.dev/accounts/esht/projects
 
 All profiles use Node 24.14.1. EAS selects its SDK-compatible iOS build image. Development profiles use `expo-dev-client`; after installing a development build, run `npx expo start --dev-client` to connect it to the local app source.
 
-App version `0.1.2` is explicit in `app.json`. Build numbers are managed remotely by EAS. Update the app version deliberately for future releases; production builds increment the native build number automatically.
+App version `1.0.0` is explicit in `app.json`. EAS manages build numbers remotely and increments the native build number automatically for production builds.
+
+Keep `expo-file-system` pinned to `58.0.11` while using `expo-modules-core` `58.0.26`. The precompiled iOS framework from `expo-file-system` `58.0.18` imports symbols absent from that core version, causing build 8 to terminate at launch. On macOS with Xcode installed, run `node --test tests/ios-linkage.cjs` to check the precompiled release and simulator frameworks. Test a cold launch of the native app before submitting it. Expo Go uses its own native frameworks.
 
 ## First device build and signing
 

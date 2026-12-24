@@ -34,11 +34,13 @@ export function EventIcon({
   );
 }
 export function EventPicker({
+  guided = false,
   event,
   select,
 }: {
   event: EventId;
   select: (next: EventId) => void;
+  guided?: boolean;
 }) {
   const { wide } = useResponsiveLayout();
   const extra: EventId[] = [
@@ -51,7 +53,7 @@ export function EventPicker({
   ];
   const [more, setMore] = useState(extra.includes(event));
   const primary = (Object.keys(events) as EventId[]).filter(
-    (e) => !extra.includes(e),
+    (e) => !extra.includes(e) && (!guided || !trainer(e)),
   );
   return (
     <View
@@ -63,13 +65,14 @@ export function EventPicker({
       }}
     >
       {(more ? [...primary, ...extra] : primary).map((id) => {
-        const chosen = event === id;
+        const chosen = event === id && !(guided && id === "333");
         return (
           <Pressable
             accessibilityRole="radio"
             accessibilityState={{ checked: chosen }}
             accessibilityLabel={events[id]}
             key={id}
+            disabled={guided && id === "333"}
             onPress={() => select(id)}
             style={({ pressed }) => [
               ui.chip,
@@ -82,6 +85,7 @@ export function EventPicker({
                 paddingVertical: 7,
                 backgroundColor: color.bg,
               },
+              guided && id === "333" && { opacity: 0.35 },
               chosen && ui.selected,
               pressed && { opacity: 0.65 },
             ]}

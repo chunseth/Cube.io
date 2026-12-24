@@ -1,4 +1,16 @@
 export type Penalty = "none" | "+2" | "DNF";
+export type MultiBlindSet = {
+  event: "333mbf";
+  count: number;
+  scrambles: string[];
+  startedAt?: number;
+};
+export type FewestMovesDraft = {
+  event: "333fm";
+  scramble: string;
+  startedAt: number;
+  solution: string;
+};
 export type Solve = {
   id: string;
   timeMs: number;
@@ -7,12 +19,19 @@ export type Solve = {
   source: "timer" | "manual";
   comment?: string;
   phasesMs?: number[];
+  details?:
+    | { event: "333mbf"; scrambles: string[] }
+    | { event: "333fm"; solution: string; reason?: string };
+  score?:
+    | { event: "333fm"; moves: number }
+    | { event: "333mbf"; solved: number; attempted: number };
   penalty: Penalty;
 };
 export type Session = {
   id: string;
   name: string;
   solves: Solve[];
+  draft?: MultiBlindSet | FewestMovesDraft;
   hasAo5?: boolean;
   createdAt?: number;
   event?: string;

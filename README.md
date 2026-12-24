@@ -49,7 +49,7 @@ The site uses plain HTML and CSS with local assets and no build step. Keep GitHu
 - Optional inspection with 8/12 second visual, haptic and spoken cues; +2 at 15 seconds and DNF at 17. Tap to inspect, then hold until green and release to start the solve.
 - Directional swipes: right refreshes the scramble, left confirms deletion, down enters Stackmat time, up opens penalties and (only for manual entries) editing.
 - Use + on Timer or New session in either session list to pick an event. Sessions follow most recent use across restarts. Session holds individual results, splits, comments and penalties. Tap the timer statistics for current and best results.
-- The first-run tutorial includes a live practice clock and session creation. Replay it from Timer settings. Choose OLL and PLL levels together or mark individual cases in Algorithms. Open the built-in practice sessions via Train or the session list, or create additional OLL and PLL trainers.
+- The first-run tutorial guides you through the real timer, Session tab, event picker, scramble gestures, inspection, Algorithms and Train. Tutorial solves, temporary sessions and learned cases are discarded on Finish or Skip. Replay it from Timer settings. Choose OLL and PLL levels together or mark individual cases in Algorithms. Open the built-in practice sessions via Train or the session list, or create additional OLL and PLL trainers.
 - Timer settings include live precision, clock size and color, small decimals, one to four phases, post-solve review, haptics, inspection voice and direction, keep-awake, portrait lock, scramble text size, vivid diagrams, panel visibility and a local background photo. On web, hold and release Space to time a solve and press Escape to cancel.
 - iOS requests the system review sheet after 100 successful full-puzzle solves across sessions, once per installation. DNF and training attempts are excluded. Apple controls presentation.
 - Pure statistics: single, Mo3, Ao5, Ao12, Ao100, best possible Ao5. DNF and +2 are included in calculations. Trimming uses 5% rounded up on each side. The statistics sheet remembers when a session has first reached five solves.
@@ -70,13 +70,24 @@ Install dependencies with Node 22.3+ and npm. The postinstall script builds the 
 
 [The cubing.js scramble API](https://js.cubing.net/cubing/scramble/) supplies the event-specific generators. A local WebView runs its bundled worker and WebAssembly on iOS. No puzzle data is sent to a server. The app checks short states, including the specific 2×2, Skewb, Pyraminx and Square-1 limits in [Regulation 4b3](https://www.worldcubeassociation.org/regulations/#4b3). Event symbols come from [cubing/icons](https://github.com/cubing/icons). Settings includes source and license information.
 
-These are practice sessions. Use the [current official WCA scramble program](https://www.worldcubeassociation.org/regulations/scrambles) for competitions. FTO is available as an additional puzzle. Fewest Moves and Multi-Blind use the elapsed-time timer with one scramble per attempt, without competition-specific scoring.
+These are practice sessions. Use the [current official WCA scramble program](https://www.worldcubeassociation.org/regulations/scrambles) for competitions. FTO is available as an additional puzzle.
+
+Scrambles for 4×4 through 7×7 include two-layer wide turns such as `Rw`. On 6×6 and 7×7 they also include three-layer turns such as `3Rw`. Only OLL and PLL trainers allow wide turns on 3×3 or M, E and S slices. Blind scrambles can include whole-cube rotations. Megaminx uses individual faces in a fixed grip. Tap a scramble to expand the preview and see notation help.
+
+### Multi-Blind and Fewest Moves
+
+- **Multi-Blind** — Tap **Cube 1 of 2**, enter the number of cubes and choose **Set count**. Each cube gets a distinct scramble. Use the arrows to review them, swipe right to replace one, or choose **Copy all** or **New set**. The prepared set survives a restart. Hold and release to begin. The timer allows ten minutes per cube up to one hour. Tap to stop and enter how many cubes you solved. The attempt stores every scramble in order and locks the attempted count.
+- **Fewest Moves** — Start the 60-minute attempt to reveal the scramble. Write one solution and watch the move count update. Submit early or let the timer submit your draft at the deadline. Session stores your written solution and score or DNF reason. See [scoring and practice limits](docs/event-milestones.md#scored-events).
+
+Both events keep their original deadlines if you leave the app. Reopening after the deadline finishes the attempt using the last saved draft.
 
 ## Achievements
 
-New session records for single, mo3, ao5, ao12, and ao100 play a repeatable, 32-point white text scroll above the Timer's cube and statistics cards at 300 points per second. The first result/window in each session counts as a record. Starting the next solve clears the scroll; reduced-motion mode shows the same text without scrolling.
+New timed session records for single, mo3, ao5, ao12, and ao100 play a repeatable, 32-point white text scroll above the Timer's cube and statistics cards at 300 points per second. The first result/window in each session counts as a record. Starting the next solve clears the scroll; reduced-motion mode shows the same text without scrolling.
 
-Lifetime 3×3 banners use plain text: `First sub-20 solve`, `First sub-20 ao5`, and equivalent milestones at 30, 25, 20, 15, 12, and 10 seconds for each statistic. A newly crossed barrier shows its banner even while the session record scroll is playing; completing or dismissing either celebration does not dismiss the other. Windows stay within a session; milestones span regular 3×3 sessions. OLL/PLL practice, recognition attempts, moved trainer results, and other events cannot unlock full-solve milestones. Solve counts celebrate 100, 500, 1,000, 2,000, 5,000, and 10,000 full solves.
+Open Timer statistics to see [event milestone targets and their sources](docs/event-milestones.md). Banners show the event icon, event name and the strongest new achievement. A gold trophy marks a world-class practice benchmark. Singles and competition averages use separate targets. Other rolling windows are practice goals. Achievements span sessions for the same event, while windows stay inside one session. Timed event counts celebrate 100, 500, 1,000, 2,000, 5,000 and 10,000 attempts.
+
+Fewest Moves uses solution length and mean of three. Multi-Blind uses points. Enter the Multi-Blind score after timing or edit it in Session. Time alone earns no score awards. OLL and PLL executions have their own training targets. Recognition attempts never unlock full-solve milestones.
 
 Learning banners celebrate OLL counts 1/5/20/29/50/57, PLL counts 1/10/21, and completion of each actual 2-look set. Individual learned actions and execution-training learned confirmations can celebrate progress. Onboarding, presets, and bulk knowledge entry quietly acknowledge intermediate milestones; a newly acknowledged full set produces only `Learned 57 OLL` or `Learned 21 PLL`. Unlearning/relearning never repeats learning achievements.
 

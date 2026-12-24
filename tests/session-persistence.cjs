@@ -73,14 +73,27 @@ test("existing SQLite data migrates, comments survive restart, and solves move i
       ["oll-practice", "pll-practice", "main"],
     );
     assert.equal(store.activeSessionId, "oll-practice");
+    const draft = {
+      event: "333mbf",
+      count: 2,
+      scrambles: ["L2 U", "D2 F"],
+      startedAt: 1234,
+    };
+    const details = {
+      event: "333mbf",
+      scrambles: ["R", "U", "L", "D", "B", "F", "R2", "U2", "L2"],
+    };
     store = {
       ...store,
       sessions: store.sessions.map((s) => ({
         ...s,
+        draft: s.id === "main" ? draft : undefined,
         solves: s.solves.map((x) => ({
           ...x,
+          details,
           comment: "Saved comment",
           phasesMs: [4200, 5800],
+          score: { event: "333mbf", solved: 8, attempted: 9 },
           penalty: "+2",
         })),
       })),
@@ -101,6 +114,13 @@ test("existing SQLite data migrates, comments survive restart, and solves move i
     store = moveSolve(store, "solve", "main");
     await repository.saveStore(store);
     store = await repository.loadStore();
+    assert.deepEqual(
+      store.sessions.find((s) => s.id === "main").solves[0].score,
+      { event: "333mbf", solved: 8, attempted: 9 },
+    );
+    const main = store.sessions.find((s) => s.id === "main");
+    assert.deepEqual(main.draft, draft);
+    assert.deepEqual(main.solves[0].details, details);
     assert.equal(
       store.sessions.find((s) => s.id === "main").solves[0].penalty,
       "+2",
@@ -109,11 +129,40 @@ test("existing SQLite data migrates, comments survive restart, and solves move i
       store.sessions.find((s) => s.id === "pll-practice").solves.length,
       0,
     );
+    const written = { event: "333fm", solution: "F R' U2" };
+    const writing = { ...written, startedAt: 1235, scramble: "D L2" };
     store = {
       ...store,
-      sessions: store.sessions.map((s) => ({ ...s, solves: [] })),
+      sessions: store.sessions.map((s) =>
+        s.id === "main"
+          ? {
+              ...s,
+              event: "333fm",
+              draft: writing,
+              solves: [{ ...s.solves[0], score: undefined, details: written }],
+            }
+          : s,
+      ),
     };
     await repository.saveStore(store);
+    store = await repository.loadStore();
+    const fmc = store.sessions.find((s) => s.id === "main");
+    assert.deepEqual(fmc.draft, writing);
+    assert.deepEqual(fmc.solves[0].details, written);
+    store = {
+      ...store,
+      sessions: store.sessions.map((s) => ({
+        ...s,
+        draft: undefined,
+        solves: [],
+      })),
+    };
+    await repository.saveStore(store);
+    assert.equal(
+      (await repository.loadStore()).sessions.find((s) => s.id === "main")
+        .draft,
+      undefined,
+    );
     assert.equal(
       db.prepare("SELECT COUNT(*) AS count FROM solves").get().count,
       0,

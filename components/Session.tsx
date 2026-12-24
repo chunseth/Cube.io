@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import {
-  Alert,
   FlatList,
   Keyboard,
   Platform,
@@ -16,10 +15,15 @@ import * as Clipboard from "expo-clipboard";
 import { Penalty, Solve, Store } from "../domain/models";
 import { moveSolve, selectSolves, solveTitle } from "../domain/solveList";
 import { best, formatTime } from "../domain/statistics";
+import { CubePicker } from "./Tournament";
+import { scrambleText } from "../domain/tournament";
 import { PuzzlePreview } from "./Puzzle";
+import { ScoreEntry } from "./EventGoals";
 import { SessionPicker } from "./SessionPicker";
+import { scoreDescription, scoredEvent } from "../domain/eventMilestones";
 import { eventOf, events } from "../domain/events";
 import { Button, Sheet } from "./common";
+import { useDeleteSolve } from "./useDeleteSolve";
 import { color, ui } from "./theme";
 import { useResponsiveLayout } from "./responsive";
 
@@ -29,9 +33,11 @@ const dateText = (date: number) =>
     timeStyle: "short",
   });
 export function SessionScreen({
+  onReview,
   store,
   update,
 }: {
+  onReview?: () => void;
   store: Store;
   update: (fn: (s: Store) => Store) => void;
 }) {
@@ -43,6 +49,7 @@ export function SessionScreen({
   const session =
     store.sessions.find((s) => s.id === store.activeSessionId) ??
     store.sessions[0];
+  const event = eventOf(session);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"date" | "time">("date");
   const [direction, setDirection] = useState<"ascending" | "descending">(
@@ -52,12 +59,15 @@ export function SessionScreen({
   const [hasComment, setHasComment] = useState(false);
   const [panel, setPanel] = useState<"filter" | "sessions" | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [cube, setCube] = useState(0);
   const [moving, setMoving] = useState(false);
   const [notice, setNotice] = useState("");
   const owner = store.sessions.find((s) =>
     s.solves.some((x) => x.id === selectedId),
   );
   const solve = owner?.solves.find((s) => s.id === selectedId);
+  const set =
+    solve?.details?.event === "333mbf" ? solve.details.scrambles : null;
   const visible = useMemo(
     () =>
       selectSolves(session.solves, {
@@ -89,12 +99,14 @@ export function SessionScreen({
   const close = () => {
     Keyboard.dismiss();
     setSelectedId(null);
+    setCube(0);
     setMoving(false);
     setNotice("");
   };
+  const deletion = useDeleteSolve(update, close);
   const solveText = () =>
     solve && owner
-      ? `${solveTitle(solve)}\n${events[eventOf(owner)]} · ${dateText(solve.createdAt)}\nScramble: ${solve.scramble}\nSession: ${owner.name}${solve.comment ? `\nComment: ${solve.comment}` : ""}`
+      ? `${solveTitle(solve)}\n${events[eventOf(owner)]} · ${dateText(solve.createdAt)}\n${solve.score ? scoreDescription(eventOf(owner), solve) + "\n" : ""}Scramble${set ? "s" : ""}:\n${scrambleText(solve)}${solve.details?.event === "333fm" ? "\nSolution: " + solve.details.solution : ""}\nSession: ${owner.name}${solve.comment ? `\nComment: ${solve.comment}` : ""}`
       : "";
   const action = async (kind: "copy" | "share") => {
     Keyboard.dismiss();
@@ -139,6 +151,7 @@ export function SessionScreen({
             >
               <View style={{ flexGrow: 1, flexShrink: 1 }}>
                 <Pressable
+                  disabled={!!onReview}
                   onPress={() => setPanel("sessions")}
                   accessibilityRole="button"
                   accessibilityLabel="Choose session"
@@ -165,36 +178,45 @@ export function SessionScreen({
                     : "date unavailable"}
                 </Text>
               </View>
-              <View
-                style={{
-                  flexGrow: 1,
-                  maxWidth: layout.wide ? 370 : undefined,
-                  width: layout.wide ? undefined : "100%",
-                }}
-              >
-                <TextInput
-                  accessibilityLabel="Search solves"
-                  placeholder="Search times, scrambles, comments…"
-                  placeholderTextColor={color.muted}
-                  value={query}
-                  onChangeText={setQuery}
-                  style={[ui.input, { marginTop: 0 }]}
-                />
-                <View style={[ui.row, { justifyContent: "flex-end" }]}>
-                  <Button
-                    title={`Filter${hasPenalty || hasComment ? " •" : ""}`}
-                    onPress={() => setPanel("filter")}
+              {!onReview && (
+                <View
+                  style={{
+                    flexGrow: 1,
+                    maxWidth: layout.wide ? 370 : undefined,
+                    width: layout.wide ? undefined : "100%",
+                  }}
+                >
+                  <TextInput
+                    accessibilityLabel="Search solves"
+                    placeholder="Search times, scrambles, comments…"
+                    placeholderTextColor={color.muted}
+                    value={query}
+                    onChangeText={setQuery}
+                    style={[ui.input, { marginTop: 0 }]}
                   />
-                  <Button
-                    title={`Sort: ${sort === "date" ? "Date" : "Time"} ${direction === "descending" ? "↓" : "↑"}`}
-                    onPress={() => setPanel("filter")}
-                  />
+                  <View style={[ui.row, { justifyContent: "flex-end" }]}>
+                    <Button
+                      title={`Filter${hasPenalty || hasComment ? " •" : ""}`}
+                      onPress={() => setPanel("filter")}
+                    />
+                    <Button
+                      title={`Sort: ${sort === "date" ? "Date" : "Time"} ${direction === "descending" ? "↓" : "↑"}`}
+                      onPress={() => setPanel("filter")}
+                    />
+                  </View>
                 </View>
-              </View>
+              )}
             </View>
             <Text style={[ui.subtitle, { marginBottom: 16 }]}>
-              {visible.length} of {session.solves.length} solves · Best{" "}
-              {formatTime(best(session.solves))}
+              {onReview ? (
+                "Practice only · This time won’t affect your stats."
+              ) : (
+                <>
+                  {visible.length} of {session.solves.length} solves
+                  {!scoredEvent(event) &&
+                    " · Best " + formatTime(best(session.solves))}
+                </>
+              )}
             </Text>
           </>
         }
@@ -219,6 +241,7 @@ export function SessionScreen({
               ui.card,
               {
                 width: solveTileWidth,
+                ...(onReview ? ui.selected : {}),
                 minHeight: 38,
                 paddingHorizontal: 6,
                 paddingVertical: 2,
@@ -236,6 +259,9 @@ export function SessionScreen({
             >
               {solveTitle(item)}
             </Text>
+            {scoredEvent(event) && (
+              <Text style={ui.subtitle}>{scoreDescription(event, item)}</Text>
+            )}
           </Pressable>
         )}
       />
@@ -290,145 +316,163 @@ export function SessionScreen({
         </Sheet>
       )}
       {solve && owner && (
-        <Sheet title={solveTitle(solve)} closeLabel="Done" onClose={close}>
+        <Sheet
+          title={solveTitle(solve)}
+          closeLabel="Done"
+          onClose={() => {
+            close();
+            onReview?.();
+          }}
+        >
+          {onReview && (
+            <Text
+              style={[ui.subtitle, { color: color.accent, marginBottom: 10 }]}
+            >
+              Try +2 or DNF, then tap Done. This time is temporary.
+            </Text>
+          )}
           <View>
             <Text style={ui.subtitle}>{events[eventOf(owner)]}</Text>
             <Text style={ui.subtitle}>{dateText(solve.createdAt)}</Text>
+            {!onReview && (
+              <ScoreEntry
+                event={eventOf(owner)}
+                solve={solve}
+                onSave={(score, penalty) => {
+                  patch({ score, penalty });
+                  close();
+                }}
+              />
+            )}
             {solve.phasesMs && (
               <Text style={[ui.text, { marginTop: 12 }]}>
                 Splits · {solve.phasesMs.map(formatTime).join("  /  ")}
               </Text>
             )}
             <Text style={[ui.label, { marginTop: 24 }]}>SCRAMBLE</Text>
+            {set && (
+              <CubePicker count={set.length} index={cube} select={setCube} />
+            )}
             <Text selectable style={[ui.text, { lineHeight: 25 }]}>
-              {solve.scramble}
+              {set?.[cube] ?? solve.scramble}
             </Text>
             <Text style={[ui.label, { marginTop: 24 }]}>SCRAMBLE PREVIEW</Text>
             <View style={[ui.card, { alignItems: "center" }]}>
               <PuzzlePreview
                 event={eventOf(owner)}
                 bright={store.preferences.bright}
-                notation={solve.scramble}
+                key={cube}
+                notation={set?.[cube] ?? solve.scramble}
                 size={Math.min(300, layout.width - layout.padding * 2 - 42)}
               />
             </View>
-            <View style={[ui.row, { marginBottom: 20 }]}>
-              {(["none", "+2", "DNF"] as Penalty[]).map((p) => (
-                <Choice
-                  key={p}
-                  label={p === "none" ? "OK" : p}
-                  selected={solve.penalty === p}
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    patch({ penalty: p });
-                  }}
-                />
-              ))}
-            </View>
-            <View style={ui.row}>
-              <Button title="Copy solve" onPress={() => void action("copy")} />
-              <Button
-                title="Share solve"
-                onPress={() => void action("share")}
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Delete solve"
-                style={ui.chip}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  Alert.alert(
-                    "Delete solve?",
-                    "This solve will be permanently removed.",
-                    [
-                      { text: "Cancel", style: "cancel" },
-                      {
-                        text: "Delete",
-                        style: "destructive",
-                        onPress: () => {
-                          update((s) => ({
-                            ...s,
-                            sessions: s.sessions.map((x) => ({
-                              ...x,
-                              solves: x.solves.filter(
-                                (v) => v.id !== selectedId,
-                              ),
-                            })),
-                            attempts: s.attempts.filter(
-                              (a) => a.id !== selectedId,
-                            ),
-                          }));
-                          close();
-                        },
-                      },
-                    ],
-                  );
-                }}
-              >
-                <Ionicons name="trash-outline" size={22} color={color.red} />
-              </Pressable>
-            </View>
-            {!!notice && (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={[ui.subtitle, { marginTop: 10 }]}
-              >
-                {notice}
-              </Text>
-            )}
-            <View style={ui.divider} />
-            <Text style={ui.label}>SESSION</Text>
-            <View style={ui.between}>
-              <Text style={ui.text}>{owner.name}</Text>
-              <Button
-                title="Move solve"
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setMoving(!moving);
-                }}
-              />
-            </View>
-            {moving && (
-              <View style={{ gap: 10, marginTop: 14 }}>
-                {store.sessions
-                  .filter(
-                    (s) => s.id !== owner.id && eventOf(s) === eventOf(owner),
-                  )
-                  .map((s) => (
-                    <Button
-                      key={s.id}
-                      title={`Move to ${s.name}`}
-                      onPress={() => {
-                        update((state) => moveSolve(state, solve.id, s.id));
-                        setMoving(false);
-                        setNotice(`Moved to ${s.name}.`);
-                      }}
-                    />
-                  ))}
-                {!store.sessions.some(
-                  (s) => s.id !== owner.id && eventOf(s) === eventOf(owner),
-                ) && (
-                  <Text style={ui.subtitle}>
-                    Create another session for this event first.
-                  </Text>
-                )}
+            {solve.details?.event !== "333fm" && (
+              <View style={[ui.row, { marginBottom: 20 }]}>
+                {(["none", "+2", "DNF"] as Penalty[]).map((p) => (
+                  <Choice
+                    key={p}
+                    label={p === "none" ? "OK" : p}
+                    selected={solve.penalty === p}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      patch({ penalty: p });
+                    }}
+                  />
+                ))}
               </View>
             )}
-            <View style={ui.divider} />
-            <Text style={ui.label}>COMMENT</Text>
-            <TextInput
-              accessibilityLabel="Solve comment"
-              multiline
-              placeholder="Add a comment…"
-              placeholderTextColor={color.muted}
-              value={solve.comment ?? ""}
-              onChangeText={(comment) => patch({ comment })}
-              style={[ui.input, { minHeight: 110, textAlignVertical: "top" }]}
-            />
-            <Text style={ui.subtitle}>Comments save automatically.</Text>
+            {!onReview && (
+              <>
+                <View style={ui.row}>
+                  <Button
+                    title="Copy solve"
+                    onPress={() => void action("copy")}
+                  />
+                  <Button
+                    title="Share solve"
+                    onPress={() => void action("share")}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Delete solve"
+                    style={ui.chip}
+                    onPress={() => deletion.request(solve)}
+                  >
+                    <Ionicons
+                      name="trash-outline"
+                      size={22}
+                      color={color.red}
+                    />
+                  </Pressable>
+                </View>
+                {!!notice && (
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    style={[ui.subtitle, { marginTop: 10 }]}
+                  >
+                    {notice}
+                  </Text>
+                )}
+                <View style={ui.divider} />
+                <Text style={ui.label}>SESSION</Text>
+                <View style={ui.between}>
+                  <Text style={ui.text}>{owner.name}</Text>
+                  <Button
+                    title="Move solve"
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setMoving(!moving);
+                    }}
+                  />
+                </View>
+                {moving && (
+                  <View style={{ gap: 10, marginTop: 14 }}>
+                    {store.sessions
+                      .filter(
+                        (s) =>
+                          s.id !== owner.id && eventOf(s) === eventOf(owner),
+                      )
+                      .map((s) => (
+                        <Button
+                          key={s.id}
+                          title={`Move to ${s.name}`}
+                          onPress={() => {
+                            update((state) => moveSolve(state, solve.id, s.id));
+                            setMoving(false);
+                            setNotice(`Moved to ${s.name}.`);
+                          }}
+                        />
+                      ))}
+                    {!store.sessions.some(
+                      (s) => s.id !== owner.id && eventOf(s) === eventOf(owner),
+                    ) && (
+                      <Text style={ui.subtitle}>
+                        Create another session for this event first.
+                      </Text>
+                    )}
+                  </View>
+                )}
+                <View style={ui.divider} />
+                <Text style={ui.label}>COMMENT</Text>
+                <TextInput
+                  accessibilityLabel="Solve comment"
+                  multiline
+                  placeholder="Add a comment…"
+                  placeholderTextColor={color.muted}
+                  value={solve.comment ?? ""}
+                  onChangeText={(comment) => patch({ comment })}
+                  style={[
+                    ui.input,
+                    { minHeight: 110, textAlignVertical: "top" },
+                  ]}
+                />
+                <Text style={ui.subtitle}>Comments save automatically.</Text>
+              </>
+            )}
           </View>
         </Sheet>
       )}
+      {deletion.panel}
     </View>
   );
 }

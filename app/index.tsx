@@ -1,13 +1,22 @@
-import { SessionPicker } from "../components/SessionPicker";
 import { PuzzleHost } from "../components/PuzzleHost";
 import { TimerSettings } from "../components/TimerSettings";
-import { Tutorial, lessons } from "../components/Tutorial";
+import { Guide } from "../components/Tutorial";
+import {
+  practiceReducer,
+  practiceType,
+  steps,
+  targetTab,
+  Tab,
+  Practice,
+} from "../domain/tutorial";
+import type { TimerPhase } from "../domain/timer/engine";
 import { activateSession } from "../domain/sessions";
 import * as Orientation from "expo-screen-orientation";
 import { useResponsiveLayout } from "../components/responsive";
 import { useCallback, useEffect, useReducer, useState } from "react";
 import {
   ActivityIndicator,
+  useWindowDimensions,
   AppState,
   Modal,
   Pressable,
@@ -53,7 +62,7 @@ import { Recognition } from "../components/Recognition";
 import { Progress } from "../components/Progress";
 import { BackButton, Button, Sheet } from "../components/common";
 import { color, ui } from "../components/theme";
-type Tab = "Session" | "Timer" | "Train" | "Algorithms" | "Progress";
+
 export default function App() {
   const insets = useSafeAreaInsets();
   const [{ store, banners, record }, dispatch] = useReducer(
@@ -66,8 +75,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("Timer"),
     [active, setActive] = useState(false),
     [settings, setSettings] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [lesson, setLesson] = useState<number | null>(null);
+  const [tutorial, setTutorial] = useState(false);
   const [experienceSetup, setExperienceSetup] = useState(false);
   const [timerBusy, setTimerBusy] = useState(false);
   const [training, setTraining] = useState<{
@@ -109,7 +117,7 @@ export default function App() {
     loadStore()
       .then((s) => {
         dispatch({ type: "load", store: selectDailies(s) });
-        if (!s.preferences.tutorialSeen) setLesson(0);
+        if (!s.preferences.tutorialSeen) setTutorial(true);
         setReady(true);
       })
       .catch(() =>
@@ -138,19 +146,17 @@ export default function App() {
       }
     });
   }, [ready, store.preferences.portrait, update]);
-  const go = (i: number) => {
-    setLesson(i);
-    setTab(lessons[i][1]);
-    setDetail(undefined);
-  };
-  const endTutorial = (levels: boolean) => {
-    update((s) => ({
-      ...s,
-      preferences: { ...s.preferences, tutorialSeen: true },
-    }));
-    setLesson(null);
+  const endTutorial = () => {
+    update((s) =>
+      s.preferences.tutorialSeen
+        ? s
+        : {
+            ...s,
+            preferences: { ...s.preferences, tutorialSeen: true },
+          },
+    );
+    setTutorial(false);
     setTab("Timer");
-    setExperienceSetup(levels);
   };
   const openPractice = (type: "OLL" | "PLL") => {
     update((s) => activateSession(s, type.toLowerCase() + "-practice"));
@@ -263,7 +269,7 @@ export default function App() {
   return (
     <AchievementProvider
       banner={banners[0]}
-      paused={active || timerBusy || experienceSetup || lesson !== null}
+      paused={active || timerBusy || experienceSetup || tutorial}
       dismiss={dismissBanner}
     >
       <SafeAreaView
@@ -305,7 +311,12 @@ export default function App() {
             alignSelf: "center",
           }}
         >
-          {training ? (
+          {tutorial ? (
+            <GuidedPractice
+              exit={endTutorial}
+              preferences={store.preferences}
+            />
+          ) : training ? (
             training.mode === "execution" ? (
               <Timer
                 key={training.item.id}
@@ -336,7 +347,7 @@ export default function App() {
             <Timer
               key={store.activeSessionId}
               onLevels={() => setExperienceSetup(true)}
-              blocked={lesson !== null || experienceSetup || settings}
+              blocked={experienceSetup || settings}
               store={store}
               update={update}
               onExit={() => {}}
@@ -380,73 +391,20 @@ export default function App() {
             />
           )}
         </View>
-        {!active && !training && (
-          <View
-            pointerEvents={timerBusy ? "none" : "auto"}
-            style={{
-              flexDirection: "row",
-              borderTopWidth: 1,
-              borderColor: color.line,
-              backgroundColor: color.surface,
-              paddingVertical: 11,
-              width: "100%",
-              maxWidth: 1100,
-              alignSelf: "center",
+        {!tutorial && !active && !training && (
+          <Tabs
+            tab={tab}
+            disabled={timerBusy}
+            select={(t) => {
+              setDetail(undefined);
+              setTab(t);
+              if (
+                (t === "Train" || t === "Algorithms") &&
+                !store.preferences.onboarding
+              )
+                setExperienceSetup(true);
             }}
-          >
-            {(
-              ["Timer", "Session", "Train", "Algorithms", "Progress"] as const
-            ).map((t, i) => (
-              <Pressable
-                accessibilityRole="tab"
-                accessibilityState={{ selected: tab === t }}
-                key={t}
-                onPress={() => {
-                  setDetail(undefined);
-                  setTab(t);
-                  if (
-                    (t === "Train" || t === "Algorithms") &&
-                    !store.preferences.onboarding
-                  )
-                    setExperienceSetup(true);
-                }}
-                style={{
-                  flex: 1,
-                  alignItems: "center",
-                  paddingVertical: 7,
-                  gap: 5,
-                }}
-              >
-                <Ionicons
-                  name={
-                    (
-                      [
-                        "stopwatch-outline",
-                        "list-outline",
-                        "layers-outline",
-                        "grid-outline",
-                        "stats-chart-outline",
-                      ] as const
-                    )[i]
-                  }
-                  size={21}
-                  color={tab === t ? color.accent : color.muted}
-                />
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  style={{
-                    fontFamily: "Inter",
-                    fontSize: 11,
-                    maxWidth: "100%",
-                    color: tab === t ? color.ink : color.muted,
-                  }}
-                >
-                  {t}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          />
         )}
         {settings && (
           <TimerSettings
@@ -459,33 +417,14 @@ export default function App() {
                 setTraining(null);
                 setActive(false);
               }
-              go(0);
+              setDetail(undefined);
+              setTimerBusy(false);
+              setTutorial(true);
             }}
             levels={() => {
               setSettings(false);
               setExperienceSetup(true);
             }}
-          />
-        )}
-        {creating && (
-          <SessionPicker
-            store={store}
-            update={update}
-            create
-            close={() => {
-              setCreating(false);
-              go(4);
-            }}
-          />
-        )}
-        {lesson !== null && !creating && (
-          <Tutorial
-            step={lesson}
-            create={() => setCreating(true)}
-            prefs={store.preferences}
-            go={go}
-            finish={() => endTutorial(true)}
-            skip={() => endTutorial(false)}
           />
         )}
         {experienceSetup && (
@@ -525,13 +464,183 @@ export default function App() {
     </AchievementProvider>
   );
 }
+function Tabs({
+  tab,
+  select,
+  disabled,
+  guided = false,
+  target,
+}: {
+  tab: Tab;
+  select: (tab: Tab) => void;
+  disabled?: boolean;
+  guided?: boolean;
+  target?: Tab;
+}) {
+  const compact = useWindowDimensions().height < 450 && guided;
+  return (
+    <View
+      pointerEvents={disabled ? "none" : "auto"}
+      style={{
+        flexDirection: "row",
+        borderTopWidth: 1,
+        borderColor: color.line,
+        backgroundColor: color.surface,
+        paddingVertical: compact ? 1 : 11,
+        width: "100%",
+        maxWidth: 1100,
+        alignSelf: "center",
+      }}
+    >
+      {(["Timer", "Session", "Train", "Algorithms", "Progress"] as const).map(
+        (t, i) => (
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === t }}
+            key={t}
+            disabled={guided && target !== t}
+            onPress={() => select(t)}
+            style={{
+              flex: 1,
+              backgroundColor: target === t ? color.blue : undefined,
+              borderRadius: 12,
+              opacity: guided && tab !== t && target !== t ? 0.55 : 1,
+              alignItems: "center",
+              paddingVertical: compact ? 3 : 7,
+              gap: compact ? 2 : 5,
+            }}
+          >
+            <Ionicons
+              name={
+                (
+                  [
+                    "stopwatch-outline",
+                    "list-outline",
+                    "layers-outline",
+                    "grid-outline",
+                    "stats-chart-outline",
+                  ] as const
+                )[i]
+              }
+              size={21}
+              color={tab === t || target === t ? color.accent : color.muted}
+            />
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{
+                fontFamily: "Inter",
+                fontSize: 11,
+                maxWidth: "100%",
+                color: tab === t || target === t ? color.ink : color.muted,
+              }}
+            >
+              {t}
+            </Text>
+          </Pressable>
+        ),
+      )}
+    </View>
+  );
+}
+
+function GuidedPractice({
+  exit,
+  preferences,
+}: {
+  exit: () => void;
+  preferences: Store["preferences"];
+}) {
+  // Keep the real store, persistence queue and achievements outside the walkthrough.
+  const [practice, dispatch] = useReducer(
+    practiceReducer,
+    preferences,
+    (prefs): Practice => {
+      const store = defaultStore();
+      store.sessions[0].name = "Practice session";
+      store.preferences = {
+        ...store.preferences,
+        holdMs: prefs.holdMs,
+        haptics: prefs.haptics,
+        bright: prefs.bright,
+        reviewRequested: true,
+      };
+      return { step: "time", store };
+    },
+  );
+  const [phase, setPhase] = useState<TimerPhase>("idle");
+  const { step, store } = practice;
+  const tab = steps[step].tab;
+  const update: UpdateStore = (change) => dispatch({ type: "update", change });
+  return (
+    <>
+      <View style={{ flex: 1 }}>
+        {tab === "Timer" ? (
+          <Timer
+            key={store.activeSessionId}
+            store={store}
+            update={update}
+            blocked={step !== "time" && step !== "inspect" && step !== "swipe"}
+            guide={{
+              step,
+              phase: setPhase,
+              swiped: () => dispatch({ type: "swiped" }),
+            }}
+            onActive={() => {}}
+            onExit={() => {}}
+            onSettings={() => {}}
+          />
+        ) : tab === "Session" ? (
+          <SessionScreen
+            store={store}
+            update={update}
+            onReview={() => dispatch({ type: "reviewed" })}
+          />
+        ) : tab === "Algorithms" ? (
+          <Algorithms
+            store={store}
+            update={update}
+            guided
+            onExecution={() => {}}
+            onRecognition={() => {}}
+          />
+        ) : (
+          <Train
+            store={store}
+            update={update}
+            start={() => {}}
+            guide={{
+              type: practiceType(store)!,
+              select: (puzzle) => dispatch({ type: "trainer", puzzle }),
+              back: () => dispatch({ type: "back" }),
+            }}
+            openPractice={(puzzle) => dispatch({ type: "open", puzzle })}
+          />
+        )}
+      </View>
+      <Guide practice={practice} phase={phase} exit={exit} />
+      <Tabs
+        tab={tab}
+        guided
+        target={targetTab(step)}
+        select={(tab) => dispatch({ type: "tab", tab })}
+      />
+    </>
+  );
+}
 function Train({
+  guide,
   openPractice,
   store,
   start,
   update,
 }: {
   store: Store;
+  guide?: {
+    type: "OLL" | "PLL";
+    select: (type: "OLL" | "PLL") => void;
+    back: () => void;
+  };
   openPractice: (type: "OLL" | "PLL") => void;
   start: (
     c: Case,
@@ -646,6 +755,7 @@ function Train({
       >
         <BackButton
           onPress={() => {
+            guide?.back();
             setPracticeType(null);
             setFilter(null);
           }}
@@ -688,7 +798,7 @@ function Train({
               <View key={label} style={[ui.row, { marginBottom: 10 }]}>
                 <Pressable
                   accessibilityRole="button"
-                  disabled={!hasCases}
+                  disabled={!!guide || !hasCases}
                   onPress={() =>
                     hasCases &&
                     start(
@@ -701,12 +811,12 @@ function Train({
                   style={[
                     ui.button,
                     { flex: 1 },
-                    !hasCases && { opacity: 0.4 },
+                    (!hasCases || guide) && { opacity: 0.4 },
                   ]}
                 >
                   <Text style={ui.buttonText}>{label}</Text>
                 </Pressable>
-                {mode === "execution" && (
+                {!guide && mode === "execution" && (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded: filter === type }}
@@ -818,9 +928,11 @@ function Train({
             key={type}
             accessibilityRole="button"
             accessibilityLabel={type + " Trainer"}
+            disabled={!!guide && guide.type !== type}
             onPress={() => {
               setFilter(null);
               setPracticeType(type);
+              guide?.select(type);
             }}
             style={({ pressed }) => [
               ui.button,
@@ -828,15 +940,14 @@ function Train({
                 flexDirection: "row",
                 gap: 16,
                 minHeight: 78,
-                opacity: pressed ? 0.75 : 1,
+                ...(guide?.type === type
+                  ? { borderWidth: 1, borderColor: color.accent }
+                  : {}),
+                opacity:
+                  guide && guide.type !== type ? 0.4 : pressed ? 0.75 : 1,
               },
             ]}
           >
-            <Ionicons
-              name={type === "OLL" ? "layers-outline" : "swap-horizontal"}
-              size={28}
-              color={color.accent}
-            />
             <View style={{ flex: 1 }}>
               <Text style={[ui.buttonText, { fontSize: 20 }]}>
                 {type} Trainer

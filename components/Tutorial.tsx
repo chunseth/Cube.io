@@ -1,198 +1,114 @@
-import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Button, Sheet } from "./common";
-import { color, ui } from "./theme";
-import { EventIcon } from "./Puzzle";
+import { events, eventOf } from "../domain/events";
 import { formatTime } from "../domain/statistics";
-import { Preferences } from "../domain/models";
+import { Practice, practiceType } from "../domain/tutorial";
+import type { TimerPhase } from "../domain/timer/engine";
+import { color, ui } from "./theme";
 
-export const lessons = [
-  [
-    "Time a solve",
-    "Timer",
-    "Hold the clock until it turns green. Lift your finger to start and tap anywhere to stop. Try it below without saving a solve.",
-  ],
-  [
-    "Timer shortcuts",
-    "Timer",
-    "Swipe right on the clock for a new scramble, or left to delete the last solve. Swipe up to change a penalty and down to enter a time manually. Tap the puzzle to enlarge it.",
-  ],
-  [
-    "Inspect your puzzle",
-    "Timer",
-    "Turn on 15-second inspection in Timer settings. Tap once to start the countdown. Hold until green and release before time runs out. At 15 seconds you get +2. At 17 seconds you get a DNF.",
-  ],
-  [
-    "Start a session",
-    "Timer",
-    "Tap + beside the session name, pick an event, and give the session a name. Tap Create session to start timing. Your most recent session moves to the top.",
-  ],
-  [
-    "Find your solves",
-    "Session",
-    "Tap the session name here to switch events. Tap a time to add a comment, change a penalty or share the scramble. On Timer, tap the statistics panel to compare current and best averages.",
-  ],
-  [
-    "Practice the last layer",
-    "Train",
-    "In Train, open OLL Trainer or PLL Trainer and tap Open timer. You can also choose OLL Practice or PLL Practice from the session list, or create a separate trainer session with +.",
-  ],
-  [
-    "Choose your cases",
-    "Algorithms",
-    "Mark cases you know in Algorithms. The trainers use those cases for recognition and execution. Choose your OLL and PLL levels next to fill in your learned sets.",
-  ],
-] as const;
+function hint({ step, store }: Practice, phase: TimerPhase) {
+  const session = store.sessions[0];
+  const type = practiceType(store);
+  switch (step) {
+    case "time":
+    case "inspect":
+      if (phase === "holding")
+        return step === "inspect"
+          ? "Tap to inspect, then hold until the clock turns green."
+          : "Keep holding until the clock turns green.";
+      if (phase === "ready") return "Lift your finger to start the timer.";
+      if (phase === "running")
+        return "Tap the clock to stop. This time is just for practice.";
+      if (phase === "inspection")
+        return "Hold until green, then release before 15 seconds to avoid a penalty.";
+      return step === "time"
+        ? "Hold the clock until it turns green, then release. This solve won’t be saved."
+        : "Try 15-second inspection. Tap the clock to start the countdown.";
+    case "session":
+      return `Your time was ${formatTime(session.solves[0].timeMs)}. Tap Session to see your practice solve.`;
+    case "review":
+      return "Tap your time to see the scramble and penalty options.";
+    case "timer":
+      return "Tap Timer to try a different puzzle.";
+    case "create":
+      return "Tap + at the top to make a temporary session for another event.";
+    case "swipe":
+      return Platform.OS === "web"
+        ? "Swipe right across the clock or press → for a new scramble."
+        : `Swipe right across the clock for a new ${events[eventOf(session)]} scramble.`;
+    case "algorithms":
+      return "Tap Algorithms to choose a case for last-layer training.";
+    case "learn":
+      return "Tap the circle on a case to mark it learned for this tutorial.";
+    case "train":
+      return `Tap Train to practice the ${type} case you chose.`;
+    case "trainer":
+      return `Open ${type} Trainer to use your learned case.`;
+    case "open":
+      return "Tap Open timer to get a scramble for that case.";
+    case "done":
+      return "Tap Finish to return to your timer. Nothing from practice will be saved.";
+  }
+}
 
-function Demo({ hold }: { hold: number }) {
-  const [phase, setPhase] = useState("idle");
-  const [elapsed, setElapsed] = useState(0);
-  const start = useRef(0);
-  const stop = useRef(false);
-  const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timeout.current), []);
-  useEffect(() => {
-    if (phase !== "running") return;
-    const tick = setInterval(
-      () => setElapsed(performance.now() - start.current),
-      33,
-    );
-    return () => clearInterval(tick);
-  }, [phase]);
+export function Guide({
+  practice,
+  phase,
+  exit,
+}: {
+  practice: Practice;
+  phase: TimerPhase;
+  exit: () => void;
+}) {
+  const done = practice.step === "done";
+  const accent = done || phase === "ready" ? color.green : color.accent;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Practice timer"
+    <View
       style={{
+        flexDirection: "row",
         alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: color.bg,
-        borderRadius: 16,
-        minHeight: 136,
-      }}
-      onPressIn={() => {
-        stop.current = phase === "running";
-        if (stop.current) {
-          setElapsed(performance.now() - start.current);
-          setPhase("done");
-          return;
-        }
-        setPhase("holding");
-        setElapsed(0);
-        timeout.current = setTimeout(() => setPhase("ready"), hold);
-      }}
-      onPressOut={() => {
-        clearTimeout(timeout.current);
-        if (stop.current) return;
-        if (phase === "ready") {
-          start.current = performance.now();
-          setPhase("running");
-        } else setPhase("idle");
+        gap: 12,
+        backgroundColor: "#14293e",
+        borderTopColor: "#2a506e",
+        borderTopWidth: 1,
+        paddingLeft: 16,
+        paddingRight: 10,
+        paddingVertical: 9,
       }}
     >
-      <Text
+      <View style={{ flex: 1, gap: 4 }} accessibilityLiveRegion="polite">
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Ionicons
+            name={done ? "checkmark-circle" : "school-outline"}
+            size={15}
+            color={accent}
+          />
+          <Text style={[ui.label, { color: accent, marginBottom: 0 }]}>
+            {done ? "TUTORIAL COMPLETE" : "PRACTICE ONLY"}
+          </Text>
+        </View>
+        <Text style={[ui.text, { lineHeight: 19 }]}>
+          {hint(practice, phase)}
+        </Text>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={done ? "Finish tutorial" : "Skip tutorial"}
+        onPress={exit}
         style={{
-          fontFamily: "Digital",
-          fontSize: 54,
-          color:
-            phase === "ready"
-              ? color.green
-              : phase === "holding"
-                ? color.red
-                : color.ink,
+          minHeight: 44,
+          justifyContent: "center",
+          paddingHorizontal: 10,
+          borderRadius: 12,
+          backgroundColor: done ? color.green : undefined,
         }}
       >
-        {formatTime(elapsed)}
-      </Text>
-      <Text style={ui.subtitle}>
-        {phase === "ready"
-          ? "Release to start"
-          : phase === "running"
-            ? "Tap to stop"
-            : phase === "done"
-              ? "Done · Hold to try again"
-              : "Hold here"}
-      </Text>
-    </Pressable>
-  );
-}
-export function Tutorial({
-  step,
-  create,
-  go,
-  finish,
-  skip,
-  prefs,
-}: {
-  step: number;
-  create: () => void;
-  go: (i: number) => void;
-  finish: () => void;
-  skip: () => void;
-  prefs: Preferences;
-}) {
-  const [title, , copy] = lessons[step];
-  return (
-    <Sheet title={title} closeLabel="Skip" onClose={skip}>
-      <Text
-        style={[ui.text, { fontSize: 16, lineHeight: 25, marginBottom: 20 }]}
-      >
-        {copy}
-      </Text>
-      {step === 0 ? (
-        <Demo hold={prefs.holdMs ?? 500} />
-      ) : step === 3 ? (
-        <>
-          <View
-            style={[ui.row, { justifyContent: "space-evenly", padding: 16 }]}
-          >
-            {(["222", "333", "pyram", "sq1", "minx"] as const).map((e) => (
-              <EventIcon key={e} event={e} size={35} />
-            ))}
-          </View>
-          <Button title="Create a session now" onPress={create} />
-        </>
-      ) : step === 2 ? (
         <Text
-          style={{
-            fontFamily: "Digital",
-            fontSize: 44,
-            textAlign: "center",
-            color: color.accent,
-          }}
+          style={[ui.buttonText, { color: done ? color.bg : color.accent }]}
         >
-          15 +2 DNF
+          {done ? "Finish" : "Skip"}
         </Text>
-      ) : (
-        <View style={[ui.row, { justifyContent: "center", padding: 12 }]}>
-          <Ionicons
-            name={
-              step === 1
-                ? "hand-left-outline"
-                : step === 4
-                  ? "list-outline"
-                  : step === 5
-                    ? "layers-outline"
-                    : "grid-outline"
-            }
-            size={29}
-            color={color.accent}
-          />
-          <Text style={[ui.text, { fontSize: 20 }]}>{lessons[step][1]}</Text>
-        </View>
-      )}
-      <View style={[ui.between, { marginTop: 26 }]}>
-        <Button title="Back" disabled={!step} onPress={() => go(step - 1)} />
-        <Text style={ui.subtitle}>
-          {step + 1} of {lessons.length}
-        </Text>
-        {step === lessons.length - 1 ? (
-          <Button title="Set levels" onPress={finish} />
-        ) : (
-          <Button title="Next" onPress={() => go(step + 1)} />
-        )}
-      </View>
-    </Sheet>
+      </Pressable>
+    </View>
   );
 }

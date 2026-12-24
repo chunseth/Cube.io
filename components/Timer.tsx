@@ -9,11 +9,20 @@ import {
 import { bestAverageRecord } from "../domain/progress";
 import { puzzleRequest } from "../domain/scrambles/bridge";
 import { PuzzlePreview, EventIcon } from "./Puzzle";
+import {
+  CubePicker,
+  SetSheet,
+  TournamentAttempt,
+  useScrambleSet,
+} from "./Tournament";
+import { multiLimit, resizeSet, scrambleText } from "../domain/tournament";
+import { EventGoals, ScoreEntry } from "./EventGoals";
+import { scoredEvent, scoreSummary } from "../domain/eventMilestones";
 import { SessionPicker } from "./SessionPicker";
 import { backgroundUri } from "./background";
 import * as StoreReview from "expo-store-review";
 import { useKeepAwake } from "expo-keep-awake";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Image,
   Platform,
@@ -29,7 +38,15 @@ import {
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import * as Haptics from "expo-haptics";
 import * as Speech from "expo-speech";
-import { Attempt, Case, Penalty, Solve, Store, uid } from "../domain/models";
+import {
+  Attempt,
+  Case,
+  Penalty,
+  Session,
+  Solve,
+  Store,
+  uid,
+} from "../domain/models";
 import {
   average,
   best,
@@ -54,11 +71,14 @@ import {
   knownPracticeSetup,
 } from "../domain/content";
 import { Button, Sheet } from "./common";
+import { useDeleteSolve } from "./useDeleteSolve";
 
 import { color, ui } from "./theme";
 import { RecordScroll } from "../domain/achievements";
 import { RecordTicker } from "./Achievements";
+import type { Step } from "../domain/tutorial";
 type Props = {
+  guide?: { step: Step; phase: (p: TimerPhase) => void; swiped: () => void };
   store: Store;
   update: (fn: (s: Store) => Store) => void;
   training?: Case;
@@ -80,10 +100,14 @@ const pendingScrambles = new WeakMap<
   { moves: string; learned: string[]; cases: Case[] }
 >();
 function Awake() {
-  useKeepAwake();
+  // Web browsers may deny the wake lock before the user switches tabs.
+  useKeepAwake(undefined, {
+    suppressDeactivateWarnings: Platform.OS === "web",
+  });
   return null;
 }
 export function Timer({
+  guide,
   store,
   update,
   training,
@@ -118,9 +142,28 @@ export function Timer({
     ) ?? store.sessions[0];
   const prefs = store.preferences;
   const event = eventOf(session);
+  const multi = !guide && event === "333mbf";
+  const fmc = !guide && event === "333fm";
+  const activeDraft =
+    !guide && session.draft?.startedAt !== undefined ? session.draft : null;
+  const changeDraft = useCallback(
+    (draft: Session["draft"]) => {
+      update((s) => ({
+        ...s,
+        sessions: s.sessions.map((x) =>
+          x.id === session.id ? { ...x, draft } : x,
+        ),
+      }));
+    },
+    [session.id, update],
+  );
+  const batch = useScrambleSet(multi, session.draft, changeDraft);
   const practiceType = training ? null : trainer(event);
   const inspect = prefs.inspection && !training && usesInspection(event);
-  const panelCount = Number(!prefs.hidePreview) + Number(!prefs.hideStats);
+  const compactGuide = !!guide && viewport.height < 425;
+  const panelCount = compactGuide
+    ? 0
+    : Number(!fmc && !prefs.hidePreview) + Number(!prefs.hideStats);
   const room = landscape && panelCount > 0;
   const [phase, setPhase] = useState<TimerPhase>("idle");
   const phaseRef = useRef<TimerPhase>("idle");
@@ -133,21 +176,33 @@ export function Timer({
   const phaseCount = prefs.phaseCount ?? 1;
   const [splits, setSplits] = useState<number[]>([]);
   const [scrambleHeight, setScrambleHeight] = useState(90);
-  const [scramble, setScramble] = useState("");
+  const [singleScramble, setScramble] = useState("");
+  const scramble = multi
+    ? batch.ready
+      ? batch.set.scrambles[batch.index]
+      : ""
+    : singleScramble;
   const [generation, setGeneration] = useState(0);
-  const [failed, setFailed] = useState(false);
+  const [singleFailed, setFailed] = useState(false);
+  const failed = multi ? batch.failed : singleFailed;
   const [reviewId, setReviewId] = useState("");
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<
+    | "batch"
     | "sessions"
     | "create"
     | "stats"
     | "cube"
     | "entry"
     | "actions"
-    | "delete"
     | null
   >(null);
+  const deletion = useDeleteSolve(update, () => {
+    setSheet(null);
+    setSelectedSolve(null);
+    reset();
+  });
+  const modalOpen = !!sheet || deletion.visible;
   const [entry, setEntry] = useState("");
   const [inputError, setInputError] = useState("");
   const [editSolve, setEditSolve] = useState<string | null>(null);
@@ -184,7 +239,9 @@ export function Timer({
                 attempt.createdAt < dailyEnd)),
         )
       : session.solves;
-  const ao5 = ao5Summary(solves, !training && !!session.hasAo5);
+  const stats = guide ? [] : solves;
+  const scores = useMemo(() => scoreSummary(event, solves), [event, solves]);
+  const ao5 = ao5Summary(stats, !training && !!session.hasAo5);
   const last = solves[0];
   const cue = useCallback(() => {
     if (store.preferences.haptics)
@@ -194,6 +251,11 @@ export function Timer({
   }, [store.preferences.haptics]);
   const previous = useRef("");
   const nextScramble = () => {
+    if (multi) {
+      batch.select(0);
+      setError("");
+      return;
+    }
     if (!training) pendingScrambles.delete(session);
     previous.current = currentScramble.current;
     currentScramble.current = "";
@@ -204,6 +266,7 @@ export function Timer({
     setError("");
   };
   useEffect(() => {
+    if (multi || activeDraft) return;
     let cancelled = false;
     async function generate() {
       if (training) return executionSetup(training, previous.current);
@@ -247,20 +310,23 @@ export function Timer({
   }, [
     event,
     generation,
+    multi,
+    !!activeDraft,
     training,
     practiceType,
     practiceType ? store.learned : null,
   ]);
   useEffect(() => {
-    onActive(phase === "running");
-  }, [phase]);
-  const busy = phase !== "idle" && phase !== "result";
+    guide?.phase(phase);
+    onActive(!!activeDraft || phase === "running");
+  }, [phase, !!activeDraft]);
+  const busy = !!activeDraft || (phase !== "idle" && phase !== "result");
   useEffect(() => {
     if (
       !reviewId ||
       busy ||
       blocked ||
-      sheet ||
+      modalOpen ||
       last?.id !== reviewId ||
       last.penalty === "DNF" ||
       prefs.reviewRequested
@@ -284,7 +350,7 @@ export function Timer({
       } catch {}
     }, 2200);
     return () => clearTimeout(timeout);
-  }, [reviewId, busy, blocked, sheet, last, prefs.reviewRequested, update]);
+  }, [reviewId, busy, blocked, modalOpen, last, prefs.reviewRequested, update]);
   useEffect(() => {
     onBusy?.(busy);
     if (
@@ -414,6 +480,7 @@ export function Timer({
             ? {
                 ...x,
                 hasAo5: x.hasAo5 || x.solves.length >= 4,
+                draft: multi ? resizeSet(batch.set.count) : undefined,
                 solves: [solve, ...x.solves],
               }
             : x,
@@ -421,10 +488,32 @@ export function Timer({
       };
     });
   };
+  const startTournament = () => {
+    if (
+      !scramble ||
+      (busy && phaseRef.current !== "ready") ||
+      modalOpen ||
+      blocked
+    )
+      return;
+    const startedAt = Date.now();
+    setTimerPhase("idle");
+    changeDraft(
+      multi
+        ? { ...batch.set, startedAt }
+        : { event: "333fm", startedAt, scramble, solution: "" },
+    );
+  };
   const down = () => {
     suppressRelease.current = false;
     const p = phaseRef.current;
-    if (!currentScramble.current || blocked || sheet) return;
+    if (
+      !currentScramble.current ||
+      blocked ||
+      modalOpen ||
+      guide?.step === "swipe"
+    )
+      return;
     if (p === "running") {
       const ms = performance.now() - startAt.current;
       suppressRelease.current = true;
@@ -449,7 +538,7 @@ export function Timer({
         penalty: penalty.current,
       };
       save(result);
-      if (prefs.confirmTime && !training) {
+      if ((prefs.confirmTime || scoredEvent(event)) && !training && !guide) {
         setAllowEdit(false);
         openActions(result);
       }
@@ -491,6 +580,10 @@ export function Timer({
       setTimerPhase("inspection");
       return;
     }
+    if (multi || fmc) {
+      startTournament();
+      return;
+    }
     penalty.current = inspectionActive.current
       ? inspectionPenalty(performance.now() - inspectionAt.current)
       : "none";
@@ -517,20 +610,30 @@ export function Timer({
       phaseRef.current === "running" ||
       !currentScramble.current ||
       blocked ||
-      sheet
+      modalOpen
     )
       return;
     setTimerPhase(
       inspectionActive.current ? "inspection" : last ? "result" : "idle",
     );
     if (inspectionActive.current) return;
+    if (guide) {
+      if (guide.step === "swipe" && x > Math.abs(y)) {
+        nextScramble();
+        guide.swiped();
+      }
+      return;
+    }
     if (Math.abs(x) > Math.abs(y)) {
       if (x < 0 && last) {
-        setSelectedSolve(last);
-        setSheet("delete");
-      } else if (x > 0) nextScramble();
-    } else if (y > 0) openEntry();
-    else if (last) {
+        deletion.request(last);
+      } else if (x > 0) {
+        if (multi) batch.replace();
+        else nextScramble();
+      }
+    } else if (y > 0) {
+      if (!fmc) openEntry();
+    } else if (last) {
       setAllowEdit(true);
       openActions(last);
     }
@@ -546,7 +649,10 @@ export function Timer({
       if (!t) return;
       touchIntent.current = timerTouchIntent(
         touchIntent.current,
-        performance.now() - touchStartedAt.current,
+        // No hold competes with the guided swipe, so let beginners drag slowly.
+        guide?.step === "swipe"
+          ? 0
+          : performance.now() - touchStartedAt.current,
         Math.hypot(
           t.absoluteX - origin.current.x,
           t.absoluteY - origin.current.y,
@@ -634,24 +740,33 @@ export function Timer({
         ),
       }));
     else {
-      save({
+      const result: Solve = {
         id: uid(),
         timeMs: ms,
-        scramble,
+        scramble: multi ? batch.set.scrambles[0] : scramble,
+        details: multi
+          ? { event: "333mbf", scrambles: batch.set.scrambles }
+          : undefined,
         createdAt: Date.now(),
         source: "manual",
         penalty: "none",
-      });
+      };
+      save(result);
       setElapsed(ms);
       setTimerPhase("result");
       nextScramble();
+      if (scoredEvent(event)) {
+        setAllowEdit(true);
+        openActions(result);
+        return;
+      }
     }
     setSheet(null);
   };
-  const keyboard = useRef({ down, release, reset });
-  keyboard.current = { down, release, reset };
+  const keyboard = useRef({ down, release, reset, swipe });
+  keyboard.current = { down, release, reset, swipe };
   useEffect(() => {
-    if (Platform.OS !== "web" || blocked || sheet) return;
+    if (Platform.OS !== "web" || blocked || modalOpen || activeDraft) return;
     let pressed = false;
     function keyDown(e: KeyboardEvent) {
       if (
@@ -659,6 +774,11 @@ export function Timer({
         e.target instanceof HTMLTextAreaElement
       )
         return;
+      if (guide?.step === "swipe" && e.code === "ArrowRight") {
+        e.preventDefault();
+        keyboard.current.swipe(1, 0);
+        return;
+      }
       if (e.code === "Escape") {
         keyboard.current.reset();
         return;
@@ -682,7 +802,25 @@ export function Timer({
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);
     };
-  }, [blocked, sheet]);
+  }, [blocked, modalOpen, guide?.step, !!activeDraft]);
+  if (activeDraft)
+    return (
+      <>
+        <Awake />
+        <TournamentAttempt
+          draft={activeDraft}
+          change={changeDraft}
+          haptics={prefs.haptics}
+          finish={(solve) => {
+            save(solve);
+            setTimerPhase("result");
+            setAllowEdit(false);
+            openActions(solve);
+            nextScramble();
+          }}
+        />
+      </>
+    );
   const showInspection = inspectionActive.current && phase !== "running";
   const isImmersed = phase === "running" || showInspection;
   const clockColor =
@@ -704,10 +842,14 @@ export function Timer({
           )
     : phase === "running"
       ? runningTime(elapsed, prefs.runningDisplay)
-      : last
-        ? formatTime(resultMs(last))
-        : "0.00";
-  const fontSize =
+      : fmc && last?.score?.event === "333fm" && last.penalty !== "DNF"
+        ? String(last.score.moves)
+        : fmc && !last
+          ? "60:00"
+          : last
+            ? formatTime(resultMs(last))
+            : "0.00";
+  const preferredSize =
     Math.min(130, viewport.width * (room && !isImmersed ? 0.12 : 0.215)) *
     (prefs.timerSize ?? 1);
   const maxScrambleHeight = Math.max(
@@ -717,6 +859,15 @@ export function Timer({
       viewport.height - (room ? 145 : panelCount ? panelHeight + 180 : 170),
     ),
   );
+  const clockTop = isImmersed
+    ? 0
+    : 58 + Math.min(maxScrambleHeight, scrambleHeight);
+  const fontSize = compactGuide
+    ? Math.min(
+        preferredSize,
+        Math.max(28, (viewport.height - clockTop - 32) * 0.75),
+      )
+    : preferredSize;
   const textSize =
     (scramble.length > 95 || viewport.height < 550 ? 15 : 18) *
     (prefs.scrambleSize ?? 1);
@@ -749,10 +900,16 @@ export function Timer({
       >
         <GestureDetector gesture={touch}>
           <View
+            accessible={guide?.step === "swipe" ? true : undefined}
+            onAccessibilityTap={
+              guide?.step === "swipe" ? () => swipe(1, 0) : undefined
+            }
             accessibilityLabel={
-              inspect
-                ? "Tap to inspect, hold until green and release to start, tap to stop"
-                : "Hold until green and release to start, tap to stop"
+              guide?.step === "swipe"
+                ? "New scramble"
+                : inspect
+                  ? "Tap to inspect, hold until green and release to start, tap to stop"
+                  : "Hold until green and release to start, tap to stop"
             }
             style={StyleSheet.absoluteFill}
           />
@@ -761,6 +918,7 @@ export function Timer({
           <>
             <View style={styles.header} pointerEvents="box-none">
               <Pressable
+                disabled={!!guide}
                 onPress={() => (training ? onExit() : setSheet("sessions"))}
                 accessibilityRole="button"
                 accessibilityLabel={
@@ -779,7 +937,7 @@ export function Timer({
                 >
                   {training ? `‹ ${training.name}` : session.name}
                 </Text>
-                {!training && (
+                {!training && !guide && (
                   <Ionicons
                     name={sheet === "sessions" ? "chevron-up" : "chevron-down"}
                     size={16}
@@ -797,7 +955,17 @@ export function Timer({
                   accessibilityRole="button"
                   accessibilityLabel="New session"
                   onPress={() => setSheet("create")}
-                  style={styles.icon}
+                  disabled={!!guide && guide.step !== "create"}
+                  style={[
+                    styles.icon,
+                    guide?.step === "create" && {
+                      borderWidth: 1,
+                      borderColor: color.accent,
+                      backgroundColor: color.blue,
+                      borderRadius: 14,
+                    },
+                    guide && guide.step !== "create" && { opacity: 0.4 },
+                  ]}
                 >
                   <Ionicons name="add" color={color.accent} size={26} />
                 </Pressable>
@@ -805,8 +973,9 @@ export function Timer({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Timer settings"
+                disabled={!!guide}
                 onPress={onSettings}
-                style={styles.icon}
+                style={[styles.icon, guide && { opacity: 0.4 }]}
               >
                 <Ionicons
                   name="settings-outline"
@@ -825,44 +994,78 @@ export function Timer({
               }}
               contentContainerStyle={{ paddingHorizontal: 18 }}
             >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  failed
-                    ? "Retry scramble"
-                    : practiceType && !scramble
-                      ? "Choose learned cases"
-                      : "Expand scramble"
-                }
-                disabled={!scramble && !failed && !practiceType}
-                onPress={() =>
-                  failed
-                    ? nextScramble()
-                    : !scramble
-                      ? onLevels?.()
-                      : setSheet("cube")
-                }
-              >
-                <Text
-                  style={[
-                    ui.text,
-                    {
-                      fontSize: textSize,
-                      lineHeight: textSize * 1.48,
-                      textAlign: "center",
-                    },
-                  ]}
-                >
-                  {failed
-                    ? "Couldn’t prepare a scramble. Tap to retry."
-                    : scramble ||
-                      (practiceType
-                        ? "Choose the " +
-                          practiceType +
-                          " cases you know to begin."
-                        : "Preparing scramble…")}
-                </Text>
-              </Pressable>
+              {multi && (
+                <CubePicker
+                  index={batch.index}
+                  count={batch.set.count}
+                  select={batch.select}
+                  configure={() => setSheet("batch")}
+                />
+              )}
+              {fmc && !failed ? (
+                <View style={{ gap: 10, alignItems: "center" }}>
+                  <Text style={[ui.subtitle, { textAlign: "center" }]}>
+                    One hour to write a solution. The scramble appears when you
+                    start.
+                  </Text>
+                  <Button
+                    title={
+                      scramble
+                        ? "Start 60-minute attempt"
+                        : "Preparing attempt…"
+                    }
+                    onPress={startTournament}
+                    disabled={!scramble || busy}
+                  />
+                </View>
+              ) : (
+                <>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      failed
+                        ? "Retry scramble"
+                        : practiceType && !scramble
+                          ? "Choose learned cases"
+                          : "Expand scramble"
+                    }
+                    disabled={
+                      guide ? !failed : !scramble && !failed && !practiceType
+                    }
+                    onPress={() =>
+                      failed
+                        ? multi
+                          ? batch.replace()
+                          : nextScramble()
+                        : !scramble
+                          ? onLevels?.()
+                          : setSheet("cube")
+                    }
+                  >
+                    <Text
+                      style={[
+                        ui.text,
+                        {
+                          fontSize: textSize,
+                          lineHeight: textSize * 1.48,
+                          textAlign: "center",
+                        },
+                      ]}
+                    >
+                      {failed
+                        ? "Couldn’t prepare a scramble. Tap to retry."
+                        : multi && !batch.ready
+                          ? `Preparing ${batch.progress} of ${batch.set.count} scrambles…`
+                          : scramble ||
+                            (practiceType
+                              ? "Choose the " +
+                                practiceType +
+                                " cases you know to begin."
+                              : "Preparing scramble…")}
+                    </Text>
+                  </Pressable>
+                </>
+              )}
             </ScrollView>
           </>
         )}
@@ -872,7 +1075,7 @@ export function Timer({
             styles.clockZone,
             !isImmersed && {
               right: room ? "40%" : 0,
-              top: 58 + Math.min(maxScrambleHeight, scrambleHeight),
+              top: clockTop,
               bottom: room || !panelCount ? 4 : panelHeight + 26,
             },
           ]}
@@ -910,11 +1113,51 @@ export function Timer({
                 : ""}
             </Text>
           )}
-          {!isImmersed && !last && phase === "idle" && !!scramble && (
-            <Text style={ui.subtitle}>
-              {inspect ? "Tap to inspect" : "Hold until green, then release"}
+          {guide &&
+            !showInspection &&
+            (phase === "running" ||
+              phase === "ready" ||
+              phase === "holding") && (
+              <Text style={[ui.text, { color: clockColor }]}>
+                {phase === "running"
+                  ? "Tap to stop"
+                  : phase === "ready"
+                    ? "Release to start"
+                    : inspect && !showInspection
+                      ? "Release to inspect"
+                      : "Keep holding"}
+              </Text>
+            )}
+          {guide?.step === "swipe" && !!scramble && (
+            <Text style={[ui.text, { color: color.accent }]}>
+              Swipe right →
             </Text>
           )}
+          {!isImmersed && fmc && (
+            <Text style={ui.subtitle}>
+              {!last
+                ? "Time limit"
+                : last.score?.event === "333fm" && last.penalty !== "DNF"
+                  ? "Last result · moves"
+                  : "Last result"}
+            </Text>
+          )}
+          {!isImmersed && multi && (
+            <Text style={ui.subtitle}>
+              {batch.set.count} cubes · {multiLimit(batch.set.count) / 60000}{" "}
+              minute limit
+            </Text>
+          )}
+          {!isImmersed &&
+            !fmc &&
+            !last &&
+            phase === "idle" &&
+            !!scramble &&
+            (!guide || guide.step === "time" || guide.step === "inspect") && (
+              <Text style={ui.subtitle}>
+                {inspect ? "Tap to inspect" : "Hold until green, then release"}
+              </Text>
+            )}
           {showInspection && (
             <Text style={[ui.subtitle, { marginTop: 16, textAlign: "center" }]}>
               {inspection >= 15000
@@ -936,7 +1179,7 @@ export function Timer({
             <Text style={ui.text}>Cancel inspection</Text>
           </Pressable>
         )}
-        {!isImmersed && (
+        {!isImmersed && !compactGuide && (
           <View
             pointerEvents="box-none"
             style={[
@@ -978,9 +1221,9 @@ export function Timer({
                 />
               )}
             </View>
-            {!prefs.hidePreview && (
+            {!prefs.hidePreview && !fmc && (
               <Pressable
-                disabled={!scramble}
+                disabled={!!guide || !scramble}
                 accessibilityRole="button"
                 accessibilityLabel="Expand cube state"
                 onPress={() => setSheet("cube")}
@@ -1007,6 +1250,7 @@ export function Timer({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Open session statistics"
+                disabled={!!guide}
                 onPress={() => setSheet("stats")}
                 style={[
                   styles.previewPanel,
@@ -1018,22 +1262,44 @@ export function Timer({
                 ]}
               >
                 <View style={styles.compactStats}>
-                  <MiniStat
-                    label={ao5.label}
-                    value={formatAverage(ao5.value)}
-                  />
-                  <MiniStat
-                    label="Ao12"
-                    value={formatAverage(average(solves, 12))}
-                  />
-                  <MiniStat
-                    label="Ao100"
-                    value={formatAverage(average(solves, 100))}
-                  />
-                  <MiniStat
-                    label="Best Single"
-                    value={formatTime(best(solves))}
-                  />
+                  {scores ? (
+                    scores.map((row) => (
+                      <View
+                        key={row.label}
+                        style={{
+                          flexDirection: "row",
+                          width: "100%",
+                          height: scores.length === 1 ? "100%" : "50%",
+                          alignItems: "center",
+                        }}
+                      >
+                        <MiniStat label={row.label} value={row.current} />
+                        <MiniStat
+                          label={"Best " + row.label}
+                          value={row.best}
+                        />
+                      </View>
+                    ))
+                  ) : (
+                    <>
+                      <MiniStat
+                        label={ao5.label}
+                        value={formatAverage(ao5.value)}
+                      />
+                      <MiniStat
+                        label="Ao12"
+                        value={formatAverage(average(stats, 12))}
+                      />
+                      <MiniStat
+                        label="Ao100"
+                        value={formatAverage(average(stats, 100))}
+                      />
+                      <MiniStat
+                        label="Best Single"
+                        value={formatTime(best(stats))}
+                      />
+                    </>
+                  )}
                 </View>
               </Pressable>
             )}
@@ -1056,12 +1322,34 @@ export function Timer({
           </Text>
         )}
       </View>
+      {sheet === "batch" && (
+        <SetSheet
+          set={batch.set}
+          close={() => setSheet(null)}
+          choose={(i) => {
+            batch.select(i);
+            setSheet(null);
+          }}
+          apply={(next) => {
+            batch.select(0);
+            changeDraft(next);
+            setSheet(null);
+          }}
+        />
+      )}
       {sheet === "cube" && (
         <Sheet
           title={training ? training.name : events[event] + " scramble"}
           closeLabel="Done"
           onClose={() => setSheet(null)}
         >
+          {multi && (
+            <CubePicker
+              index={batch.index}
+              count={batch.set.count}
+              select={batch.select}
+            />
+          )}
           <View
             style={{
               alignItems: "center",
@@ -1071,7 +1359,7 @@ export function Timer({
           >
             {preview(Math.min(490, viewport.width - 64, windowHeight * 0.64))}
           </View>
-          {scramble.length > 65 && (
+          {(multi || scramble.length > 65) && (
             <Text
               selectable
               style={[
@@ -1087,6 +1375,22 @@ export function Timer({
               {scramble}
             </Text>
           )}
+          {(event.startsWith("444") ||
+            event.startsWith("555") ||
+            event === "666" ||
+            event === "777") && (
+            <Text style={[ui.subtitle, { textAlign: "center", marginTop: 12 }]}>
+              Rw turns the two rightmost layers together.
+              {(event === "666" || event === "777") &&
+                " 3Rw turns the three rightmost layers together."}
+            </Text>
+          )}
+          {event === "minx" && (
+            <Text style={[ui.subtitle, { textAlign: "center", marginTop: 12 }]}>
+              Keep the same grip. Turn only the named face. U2 means two clicks
+              clockwise and U2′ means two clicks counterclockwise.
+            </Text>
+          )}
         </Sheet>
       )}
       {(sheet === "sessions" || sheet === "create") && (
@@ -1094,6 +1398,7 @@ export function Timer({
           store={store}
           update={update}
           create={sheet === "create"}
+          guided={!!guide}
           close={() => setSheet(null)}
         />
       )}
@@ -1116,31 +1421,44 @@ export function Timer({
               </Text>
             ))}
           </View>
-          {[1, 3, 5, 12, 100].map((n) => (
-            <View key={n} style={styles.statRow}>
-              <Text style={styles.statLabel}>
-                {n === 1 ? "Single" : n === 3 ? "Mo3" : "Ao" + n}
-              </Text>
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                style={styles.statTime}
-              >
-                {n === 1
-                  ? formatTime(last ? resultMs(last) : null)
-                  : formatAverage(average(solves, n))}
-              </Text>
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                style={[styles.statTime, { color: color.accent }]}
-              >
-                {n === 1
-                  ? formatTime(best(solves))
-                  : formatAverage(bestAverageRecord(solves, n)?.value ?? null)}
-              </Text>
-            </View>
-          ))}
+          {scores
+            ? scores.map((row) => (
+                <View key={row.label} style={styles.statRow}>
+                  <Text style={styles.statLabel}>{row.label}</Text>
+                  <Text style={styles.statTime}>{row.current}</Text>
+                  <Text style={[styles.statTime, { color: color.accent }]}>
+                    {row.best}
+                  </Text>
+                </View>
+              ))
+            : [1, 3, 5, 12, 100].map((n) => (
+                <View key={n} style={styles.statRow}>
+                  <Text style={styles.statLabel}>
+                    {n === 1 ? "Single" : n === 3 ? "Mo3" : "Ao" + n}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    style={styles.statTime}
+                  >
+                    {n === 1
+                      ? formatTime(last ? resultMs(last) : null)
+                      : formatAverage(average(solves, n))}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    style={[styles.statTime, { color: color.accent }]}
+                  >
+                    {n === 1
+                      ? formatTime(best(solves))
+                      : formatAverage(
+                          bestAverageRecord(solves, n)?.value ?? null,
+                        )}
+                  </Text>
+                </View>
+              ))}
+          <EventGoals event={event} earned={store.achievements} />
         </Sheet>
       )}
       {sheet === "entry" && (
@@ -1217,22 +1535,69 @@ export function Timer({
       )}
       {sheet === "actions" && selectedSolve && (
         <Sheet
-          title={`Solve · ${formatTime(resultMs(selectedSolve))}`}
+          title={
+            selectedSolve.details?.event === "333fm"
+              ? `Fewest Moves · ${formatTime(selectedSolve.timeMs)}`
+              : `Solve · ${formatTime(resultMs(selectedSolve))}`
+          }
+          closeLabel={
+            selectedSolve.details?.event === "333fm" ? "Done" : "Cancel"
+          }
           onClose={() => setSheet(null)}
         >
-          <View style={ui.grid}>
-            {(["none", "+2", "DNF"] as Penalty[]).map((p) => (
-              <Button
-                key={p}
-                title={p === "none" ? "No penalty" : p}
-                onPress={() => setPenalty(p)}
-              />
-            ))}
-          </View>
-          <Text style={[ui.subtitle, { marginTop: 20 }]}>
-            {selectedSolve.scramble}
+          <ScoreEntry
+            solve={selectedSolve}
+            event={event}
+            onSave={(score, penalty) => {
+              update((s) => ({
+                ...s,
+                sessions: s.sessions.map((x) =>
+                  x.id !== session.id
+                    ? x
+                    : {
+                        ...x,
+                        solves: x.solves.map((a) =>
+                          a.id === selectedSolve.id
+                            ? { ...a, score, penalty }
+                            : a,
+                        ),
+                      },
+                ),
+              }));
+              setSheet(null);
+            }}
+          />
+          {selectedSolve.details?.event !== "333fm" && (
+            <View style={ui.grid}>
+              {(["none", "+2", "DNF"] as Penalty[]).map((p) => (
+                <Button
+                  key={p}
+                  title={p === "none" ? "No penalty" : p}
+                  onPress={() => setPenalty(p)}
+                />
+              ))}
+            </View>
+          )}
+          {selectedSolve.details && (
+            <Text style={[ui.label, { marginTop: 20 }]}>
+              {selectedSolve.details.event === "333mbf"
+                ? "SCRAMBLES"
+                : "SCRAMBLE"}
+            </Text>
+          )}
+          <Text
+            selectable
+            style={[
+              ui.subtitle,
+              { marginTop: selectedSolve.details ? 4 : 20, marginBottom: 16 },
+            ]}
+          >
+            {scrambleText(selectedSolve)}
           </Text>
-          <Button title="Delete solve" onPress={() => setSheet("delete")} />
+          <Button
+            title="Delete solve"
+            onPress={() => deletion.request(selectedSolve)}
+          />
           {allowEdit && selectedSolve.source === "manual" && (
             <Button
               title="Edit entered time"
@@ -1241,34 +1606,7 @@ export function Timer({
           )}
         </Sheet>
       )}
-      {sheet === "delete" && selectedSolve && (
-        <Sheet title="Delete solve?" onClose={() => setSheet(null)}>
-          <Text style={[ui.text, { marginBottom: 18 }]}>
-            Remove {formatTime(resultMs(selectedSolve))} from this session?
-          </Text>
-          <Button
-            title="Delete solve"
-            onPress={() => {
-              update((s) => ({
-                ...s,
-                attempts: s.attempts.filter((a) => a.id !== selectedSolve.id),
-                sessions: s.sessions.map((x) =>
-                  x.id === session.id
-                    ? {
-                        ...x,
-                        solves: x.solves.filter(
-                          (a) => a.id !== selectedSolve.id,
-                        ),
-                      }
-                    : x,
-                ),
-              }));
-              setSheet(null);
-              reset();
-            }}
-          />
-        </Sheet>
-      )}
+      {deletion.panel}
     </View>
   );
 }
