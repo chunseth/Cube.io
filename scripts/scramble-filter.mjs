@@ -219,35 +219,6 @@ export async function allowedState(event, moves) {
   if (event === "sq1") return validSquare(model, moves);
   return !tooClose(event, model, model.defaultPattern().applyAlg(moves));
 }
-// On Megaminx, R++ = L2 Lv2' and D++ = U2 Uv2'. Carry the rotation
-// forward by relabeling later turns, leaving the puzzle in a fixed grip.
-const minxCycles = {
-  R: ["U FL BL F DL", "D BR FR B R"],
-  D: ["F BL R L BR", "B FR DL DR FL"],
-};
-function minxFaceTurns(text) {
-  const faces = new Map();
-  const result = [];
-  for (const move of text.split(/\s+/)) {
-    if (/^U'?$/.test(move)) {
-      result.push((faces.get("U") ?? "U") + move.slice(1));
-      continue;
-    }
-    if (!/^[RD](\+\+|--)$/.test(move)) return null;
-    const face = move[0] === "R" ? "L" : "U";
-    const forward = move[1] === "+";
-    result.push((faces.get(face) ?? face) + (forward ? "2" : "2'"));
-    for (const cycle of minxCycles[move[0]]) {
-      const names = cycle.split(" ");
-      const previous = names.map((name) => faces.get(name) ?? name);
-      names.forEach((name, i) =>
-        faces.set(name, previous[(i + (forward ? 1 : 4)) % 5]),
-      );
-    }
-  }
-  return result.join(" ");
-}
-
 const opposite = { R: "L", U: "D", F: "B", L: "R", D: "U", B: "F" };
 const rotation = { R: "x", L: "x", U: "y", D: "y", F: "z", B: "z" };
 // A blind orientation adjustment may cancel the preceding face turn.
@@ -271,9 +242,9 @@ function combineTurns(moves) {
   return result.join(" ");
 }
 export function formatScramble(event, text) {
-  if (event === "oll" || event === "pll") return text;
+  if (event === "oll" || event === "pll" || event === "zbll") return text;
   if (/(^|\s)[MES][2']?(?=\s|$)/.test(text)) return null;
-  if (event === "minx") return minxFaceTurns(text);
+  if (event === "minx") return text;
   if (!/^(222|333|444|555|666|777)/.test(event))
     return /[URFDLB]w/.test(text) ? null : text;
   const size = Number(event[0]);

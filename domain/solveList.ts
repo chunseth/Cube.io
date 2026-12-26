@@ -10,6 +10,7 @@ export function selectSolves(
     direction: "ascending" | "descending";
     hasPenalty: boolean;
     hasComment: boolean;
+    caseNames?: ReadonlyMap<string, string>;
   },
 ) {
   const query = options.query.trim().toLowerCase();
@@ -21,6 +22,7 @@ export function selectSolves(
         (!query ||
           [
             solveTitle(s),
+            options.caseNames?.get(s.id) ?? "",
             s.scramble,
             ...(s.details?.event === "333mbf"
               ? s.details.scrambles

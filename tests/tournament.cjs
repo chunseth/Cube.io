@@ -85,7 +85,7 @@ test("Multi-Blind stops abandoned work and bounds duplicate retries", async () =
 
 test("Fewest Moves distinguishes wide turns from ordinary letters, excludes rotations from score and caps execution at 80", () => {
   assert.deepEqual(readSolution("r 2Uw F2’ x Y' Z2"), {
-    notation: "R u F2 x y' z2",
+    notation: "r u F2 x y' z2",
     moves: 3,
   });
   assert.equal(readSolution("R2 Uw").notation, "R2 u");
@@ -112,4 +112,14 @@ test("Fewest Moves checks submissions at early finish and expiry and retains the
   assert.equal(timedOut.penalty, "DNF");
   assert.match(timedOut.details.reason, /No solution/);
   assert.equal(eventScore("333fm", timedOut), null);
+});
+
+test("FMC caps survive primes and preserve wide moves during edits", () => {
+  const { capitalizeMoves } = load("tournament");
+  for (const prime of ["'", "‘", "’"]) {
+    const before = "r U" + prime;
+    assert.equal(capitalizeMoves(before, before + "f"), before + "F");
+    assert.equal(capitalizeMoves(before, "d " + before), "D " + before);
+  }
+  assert.equal(readSolution("r Rw R").notation, "r r R");
 });

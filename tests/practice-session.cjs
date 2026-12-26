@@ -43,8 +43,13 @@ test("trainer scrambles never contain S or E moves", (t) => {
 
 test("a custom case with only S-move setups falls back to the bundled bank", () => {
   const item = cases.find((c) => c.id === "oll-32");
-  assert.match(item.setup, /S/);
-  const scramble = executionSetup({ ...item, setups: [] });
+  // Rewrite F as a wide turn and an inverse slice, independent of which
+  // built-in setup currently illustrates the case.
+  const setup = item.setups
+    .find((s) => /\bF\b(?!')/.test(s.moves))
+    .moves.replace(/\bF\b(?!')/, "f S'");
+  assert.equal(identifyCase(setup, "OLL")?.id, item.id);
+  const scramble = executionSetup({ ...item, setup, setups: [] });
   assert.doesNotMatch(scramble, /[SE]/);
   assert.equal(identifyCase(scramble, "OLL")?.id, "oll-32");
 });

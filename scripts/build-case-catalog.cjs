@@ -8,93 +8,126 @@ const {
   canonicalCube,
   caseSignature,
   algorithmWorks,
+  solutionVariant,
 } = require("./load-domain.cjs")("lastLayer");
 const root = path.join(__dirname, "..");
-const original = require("../content/cases.json");
 const jpermDocument = require("../content/sources/jperm.json");
 const jperm = jpermDocument.cases;
-const scdb = require("../content/sources/speedcubedb.json").cases;
-const rejected = [];
+const { turnPath } = require("./last-layer-search.cjs");
+const cubeSkills = require("../content/sources/cubeskills.json");
 const { buildOllQuizzes } = require("./load-domain.cjs")("ollRecognition");
 const { buildPllQuizzes } = require("./load-domain.cjs")("pllRecognition");
-const catalog = original.map((base) => {
-  const jp = jperm.find(
-    (c) =>
-      c.type === base.type &&
-      String(c.name).toLowerCase() ===
-        (base.type === "OLL" ? String(base.number) : base.id.slice(4)),
+
+// A leading y only selects a starting angle. Compute AUFs from the app's
+// diagram, keeping execution rotations and Na's in-grip [R'] before z'.
+function standardSolution(original, url) {
+  const printed = normalizeMoves(
+    original.replace(/ \[U[2']?\]$/, "").replace("[R']", "R'"),
   );
-  const sc = scdb.find(
-    (c) =>
-      c.type === base.type &&
-      c.name === (base.type === "OLL" ? "OLL " : "") + jp.name,
-  );
-  const jpUrl = `https://jperm.net/algs/${base.type.toLowerCase()}`;
-  const scUrl = `https://speedcubedb.com/a/3x3/${base.type}/${encodeURIComponent(sc.name.replace(/ /g, "_"))}`;
-  const reference = Cube.inverse(normalizeSetup(jp.algorithms[0]));
-  const signature = caseSignature(canonicalCube(reference), base.type);
-  const setup = normalizeSetup(sc.setup);
-  if (caseSignature(canonicalCube(setup), base.type) !== signature)
-    throw new Error(base.id + ": source disagreement");
-  const algorithms = [],
-    algorithmSources = [],
-    setups = [];
-  const addSetup = (moves, source, kind, url, derivedFrom) => {
-    try {
-      const normalized = normalizeSetup(moves);
-      const actual = caseSignature(canonicalCube(normalized), base.type);
-      if (actual !== signature)
-        throw new Error(`Expected ${signature}; got ${actual}`);
-      if (
-        setups.some(
-          (s) =>
-            s.moves === normalized && s.source === source && s.kind === kind,
-        )
-      )
-        return;
-      const id =
-        base.id +
-        "-" +
-        crypto
-          .createHash("sha256")
-          .update([source, kind, normalized].join(":"))
-          .digest("hex")
-          .slice(0, 12);
-      setups.push({
-        id,
-        moves: normalized,
-        ...(normalized !== moves ? { original: moves } : {}),
-        source,
-        url,
-        kind,
-        ...(derivedFrom ? { derivedFrom } : {}),
-        verification: { f2l: true, caseId: base.id, signature },
-      });
-    } catch (e) {
-      rejected.push({
-        caseId: base.id,
-        source,
-        kind,
-        moves,
-        reason: e.message,
-      });
-    }
+  const moves = printed.replace(/^y[2']? /, "");
+  return {
+    moves,
+    original,
+    source: "cubeskills",
+    url,
+    ...(moves !== printed ? { replaces: [printed] } : {}),
   };
-  addSetup(sc.setup, "speedcubedb", "published", scUrl);
-  for (const moves of jp.scrambles) addSetup(moves, "jperm", "trainer", jpUrl);
-  for (const [source, entries, url] of [
-    ["jperm", jp.algorithms, jpUrl],
-    ["speedcubedb", sc.algorithms, scUrl],
-  ]) {
-    for (const raw of entries) {
-      try {
-        const moves = normalizeMoves(raw);
-        if (!algorithmWorks(setup, moves, base.type))
-          throw new Error(
-            "Algorithm does not solve the claimed stage from this case under any U alignment.",
-          );
-        if (!algorithms.includes(moves)) algorithms.push(moves);
-        algorithmSources.push({ moves, original: raw, source, url });
+}
+
+function selectSolutions(local, standards) {
+  const paths = new Map();
+  for (const entry of standards) {
+    for (const grip of ["", "y", "y2", "y'"]) {
+      const key = solutionVariant(entry.moves) + turnPath(entry.moves, grip);
+      if (!paths.has(key)) paths.set(key, entry);
+    }
+  }
+  const chosen = [...standards];
+  for (const moves of local) {
+    if (standards.some((s) => s.moves === moves)) continue;
+    // Preserve dedicated left-hand and slice choices as distinct options.
+    const match = paths.get(solutionVariant(moves) + turnPath(moves));
+    if (match) (match.replaces ??= []).push(moves);
+    else chosen.push({ moves, original: moves, source: "cubing.io" });
+  }
+  return chosen;
+}
+
+async function build() {
+  const { verifySolutions } = await import("./verify-solutions.mjs");
+  const generated = require("./generate-solutions.cjs")();
+  const plls = jperm
+    .filter((j) => j.type === "PLL")
+    .map((j) => j.name)
+    .sort();
+  const catalog = jperm
+    .map((jp) => {
+      const type = jp.type;
+      const number =
+        type === "OLL" ? Number(jp.name) : plls.indexOf(jp.name) + 1;
+      const id =
+        type === "OLL"
+          ? "oll-" + String(number).padStart(2, "0")
+          : "pll-" + jp.name.toLowerCase();
+      const twoLook =
+        type === "OLL"
+          ? number >= 21 && number <= 27
+          : ["Aa", "Ab", "H", "Ua", "Ub", "Z"].includes(jp.name);
+      const jpUrl = `https://jperm.net/algs/${type.toLowerCase()}`;
+      // Name the independently generated states using trainer scrambles.
+      const signature = caseSignature(canonicalCube(jp.scrambles[0]), type);
+      const local = generated.get(signature);
+      if (!local || local.length < 5 || local.length > 8)
+        throw new Error(id + ": incomplete solution search " + local?.length);
+      const url = `https://www.cubeskills.com/uploads/pdf/tutorials/${type.toLowerCase()}-algorithms.pdf`;
+      const standards = cubeSkills[id].map((s) => standardSolution(s, url));
+      // Preserve the original diagram even when its solution changes grip.
+      const setup = Cube.inverse(local[0]);
+      const algorithms = [],
+        algorithmSources = [],
+        setups = [];
+      const addSetup = (moves, source, kind, url, derivedFrom) => {
+        const normalized = normalizeSetup(moves);
+        const actual = caseSignature(canonicalCube(normalized), type);
+        if (actual !== signature)
+          throw new Error(`Expected ${signature}; got ${actual}`);
+        if (
+          setups.some(
+            (s) =>
+              s.moves === normalized && s.source === source && s.kind === kind,
+          )
+        )
+          return;
+        const setupId =
+          id +
+          "-" +
+          crypto
+            .createHash("sha256")
+            .update([source, kind, normalized].join(":"))
+            .digest("hex")
+            .slice(0, 12);
+        setups.push({
+          id: setupId,
+          moves: normalized,
+          ...(normalized !== moves ? { original: moves } : {}),
+          source,
+          url,
+          kind,
+          ...(derivedFrom ? { derivedFrom } : {}),
+          verification: { f2l: true, caseId: id, signature },
+        });
+      };
+      for (const moves of jp.scrambles)
+        addSetup(moves, "jperm", "trainer", jpUrl);
+      for (const entry of selectSolutions(local, standards)) {
+        const { moves, source, url } = entry;
+        if (
+          moves !== normalizeMoves(moves) ||
+          !algorithmWorks(jp.scrambles[0], moves, type)
+        )
+          throw new Error(id + " failed solution check: " + moves);
+        algorithms.push(moves);
+        algorithmSources.push(entry);
         addSetup(
           Cube.inverse(normalizeSetup(moves)),
           source,
@@ -102,112 +135,119 @@ const catalog = original.map((base) => {
           url,
           moves,
         );
-      } catch (e) {
-        rejected.push({
-          caseId: base.id,
-          source,
-          kind: "algorithm",
-          moves: raw,
-          reason: e.message,
-        });
       }
-    }
+      if (!algorithms.length || !setups.some((s) => s.kind === "trainer"))
+        throw new Error("Incomplete case " + id);
+      return {
+        id,
+        type,
+        number,
+        name: type === "OLL" ? `OLL ${number}` : `${jp.name} Perm`,
+        family: type === "OLL" ? jp.group : `${jp.name} Perm`,
+        twoLook,
+        ...(id === "pll-e" ? { twoLookVersion: 1 } : {}),
+        solutionVersion: 2,
+        algorithms,
+        setup,
+        answers: [],
+        imageId: `cubingio-${id}-v1`,
+        signature,
+        sources: [{ name: "CubeSkills " + type, url }],
+        algorithmSources,
+        setups,
+      };
+    })
+    .sort((a, b) =>
+      a.type === b.type ? a.number - b.number : a.type.localeCompare(b.type),
+    );
+  if (new Set(catalog.map((c) => c.signature)).size !== 78)
+    throw new Error("Case signatures are not unique.");
+  // Fail before writing any catalog artifacts if either simulator disagrees.
+  const independent = await verifySolutions(catalog, jperm);
+  // Same-shape distractors first, then the nearest orientation/permutation patterns.
+  for (const c of catalog) {
+    const nearest = catalog
+      .filter((x) => x.type === c.type && x.id !== c.id)
+      .sort((a, b) => {
+        const distance = (x) =>
+          (x.family === c.family ? 0 : 20) +
+          [...x.signature].reduce(
+            (n, char, i) => n + (char !== c.signature[i] ? 1 : 0),
+            0,
+          );
+        return distance(a) - distance(b) || a.number - b.number;
+      });
+    c.answers = [c.id, ...nearest.slice(0, 3).map((x) => x.id)];
   }
-  if (!algorithms.length || !setups.some((s) => s.kind === "trainer"))
-    throw new Error("Incomplete case " + base.id);
-  return {
-    id: base.id,
-    type: base.type,
-    number: base.number,
-    name: base.type === "OLL" ? `OLL ${base.number}` : `${jp.name} Perm`,
-    family: base.type === "OLL" ? jp.group : `${jp.name} Perm`,
-    twoLook: base.twoLook,
-    algorithms,
-    setup,
-    answers: [],
-    imageId: `cubeio-${base.id}-v1`,
-    signature,
-    sources: [
-      { name: "J Perm", url: jpUrl },
-      { name: "SpeedCubeDB", url: scUrl },
-    ],
-    algorithmSources,
-    setups,
+  const ollQuizzes = buildOllQuizzes(catalog);
+  for (const quiz of ollQuizzes)
+    catalog.find((c) => c.id === quiz.caseId).answers = quiz.views[0].answerIds;
+  fs.writeFileSync(
+    path.join(root, "content/oll-recognition.json"),
+    JSON.stringify({ version: 1, cases: ollQuizzes }, null, 2) + "\n",
+  );
+  const pllQuizzes = buildPllQuizzes(catalog);
+  for (const quiz of pllQuizzes)
+    catalog.find((c) => c.id === quiz.caseId).answers = quiz.views[0].answerIds;
+  fs.writeFileSync(
+    path.join(root, "content/pll-similarity.json"),
+    JSON.stringify({ version: 1, cases: pllQuizzes }, null, 2) + "\n",
+  );
+  fs.writeFileSync(
+    path.join(root, "content/pll-recognition.json"),
+    JSON.stringify(
+      {
+        version: 1,
+        cases: pllQuizzes.map((q) => ({
+          ...q,
+          views: q.views.map(({ rankedCandidates, ...view }) => view),
+        })),
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+  const report = {
+    version: 2,
+    trainerSnapshot: jpermDocument.retrieved,
+    cases: catalog.length,
+    oll: 57,
+    pll: 21,
+    algorithms: catalog.reduce((n, c) => n + c.algorithms.length, 0),
+    setups: catalog.reduce((n, c) => n + c.setups.length, 0),
+    trainerScrambles: catalog.reduce(
+      (n, c) => n + c.setups.filter((s) => s.kind === "trainer").length,
+      0,
+    ),
+    generatedAlgorithms: catalog.reduce(
+      (n, c) =>
+        n + c.algorithmSources.filter((s) => s.source === "cubing.io").length,
+      0,
+    ),
+    inverseSetups: catalog.reduce(
+      (n, c) => n + c.setups.filter((s) => s.kind === "inverse").length,
+      0,
+    ),
+    rejected: [],
+    independent,
   };
-});
-if (new Set(catalog.map((c) => c.signature)).size !== 78)
-  throw new Error("Case signatures are not unique.");
-// Same-shape distractors first, then the nearest orientation/permutation patterns.
-for (const c of catalog) {
-  const nearest = catalog
-    .filter((x) => x.type === c.type && x.id !== c.id)
-    .sort((a, b) => {
-      const distance = (x) =>
-        (x.family === c.family ? 0 : 20) +
-        [...x.signature].reduce(
-          (n, char, i) => n + (char !== c.signature[i] ? 1 : 0),
-          0,
-        );
-      return distance(a) - distance(b) || a.number - b.number;
-    });
-  c.answers = [c.id, ...nearest.slice(0, 3).map((x) => x.id)];
+  fs.writeFileSync(
+    path.join(root, "content/cases.json"),
+    JSON.stringify(catalog, null, 2) + "\n",
+  );
+  fs.writeFileSync(
+    path.join(root, "content/verification.json"),
+    JSON.stringify(report, null, 2) + "\n",
+  );
+  console.log(
+    "Verified",
+    report.algorithms,
+    "algorithms across",
+    independent.replays,
+    "case-state pairs.",
+  );
 }
-const ollQuizzes = buildOllQuizzes(catalog);
-for (const quiz of ollQuizzes)
-  catalog.find((c) => c.id === quiz.caseId).answers = quiz.views[0].answerIds;
-fs.writeFileSync(
-  path.join(root, "content/oll-recognition.json"),
-  JSON.stringify({ version: 1, cases: ollQuizzes }, null, 2) + "\n",
-);
-const pllQuizzes = buildPllQuizzes(catalog);
-for (const quiz of pllQuizzes)
-  catalog.find((c) => c.id === quiz.caseId).answers = quiz.views[0].answerIds;
-fs.writeFileSync(
-  path.join(root, "content/pll-similarity.json"),
-  JSON.stringify({ version: 1, cases: pllQuizzes }, null, 2) + "\n",
-);
-fs.writeFileSync(
-  path.join(root, "content/pll-recognition.json"),
-  JSON.stringify(
-    {
-      version: 1,
-      cases: pllQuizzes.map((q) => ({
-        ...q,
-        views: q.views.map(({ rankedCandidates, ...view }) => view),
-      })),
-    },
-    null,
-    2,
-  ) + "\n",
-);
-const report = {
-  version: 1,
-  checkedOn: jpermDocument.retrieved,
-  cases: catalog.length,
-  oll: 57,
-  pll: 21,
-  algorithms: catalog.reduce((n, c) => n + c.algorithms.length, 0),
-  setups: catalog.reduce((n, c) => n + c.setups.length, 0),
-  trainerScrambles: catalog.reduce(
-    (n, c) => n + c.setups.filter((s) => s.kind === "trainer").length,
-    0,
-  ),
-  publishedSetups: catalog.reduce(
-    (n, c) => n + c.setups.filter((s) => s.kind === "published").length,
-    0,
-  ),
-  inverseSetups: catalog.reduce(
-    (n, c) => n + c.setups.filter((s) => s.kind === "inverse").length,
-    0,
-  ),
-  rejected,
-};
-fs.writeFileSync(
-  path.join(root, "content/cases.json"),
-  JSON.stringify(catalog, null, 2) + "\n",
-);
-fs.writeFileSync(
-  path.join(root, "content/verification.json"),
-  JSON.stringify(report, null, 2) + "\n",
-);
-console.log(JSON.stringify(report, null, 2));
+build().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

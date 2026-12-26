@@ -1,0 +1,482 @@
+{
+  "title": "Mold Brained ZBLL",
+  "url": "https://docs.google.com/spreadsheets/d/1BiQZkCZvTDRlW6Y6jTBHXPPjZF9k55x8YJgXXs5nhCs/edit",
+  "tabs": {
+    "H": "1431185511",
+    "L": "1987899535",
+    "P": "1803391221",
+    "T": "238997705",
+    "S/A": "939567427",
+    "U": "191796581"
+  },
+  "cases": {
+    "0021-0123-0312": [
+      {
+        "cell": "U!B5",
+        "original": "(U) R U2' R2' F R F' R U' f R' f' R'"
+      },
+      {
+        "cell": "U!B5",
+        "original": "(U2) F U R' F u' R u F2 R2 U' R' F'"
+      }
+    ],
+    "0021-0123-1203": [
+      {
+        "cell": "U!B7",
+        "original": "(U) f R U R' F R' F' R F' U F U2 f'"
+      }
+    ],
+    "0021-0123-2301": [
+      {
+        "cell": "U!D2",
+        "original": "(U2) x R2 D2 R U R' D2 R2 D' R' U' R D x'"
+      }
+    ],
+    "0021-0132-0132": [
+      {
+        "cell": "U!B17",
+        "original": "R U' R' U F' r U' r' F2 R' F R F'"
+      },
+      {
+        "cell": "U!B17",
+        "original": "R f' U' f R2 F R F' R U' f R f'"
+      }
+    ],
+    "0021-0213-0213": [
+      {
+        "cell": "U!D32",
+        "original": "(U) R' U' R2 D R' U' R D' R2 U2 R"
+      }
+    ],
+    "0021-0213-1230": [
+      {
+        "cell": "U!D30",
+        "original": "R2 D' R U2 R' D R U2 R"
+      }
+    ],
+    "0021-0231-0123": [
+      {
+        "cell": "U!B30",
+        "original": "(U2) R2 D R' U2 R D' R' U2 R'"
+      }
+    ],
+    "0021-0312-0123": [
+      {
+        "cell": "U!D23",
+        "original": "x' R2 D2 R' U2 R D2 R' U2 R' x"
+      }
+    ],
+    "0021-0312-0231": [
+      {
+        "cell": "U!D25",
+        "original": "(U2) R' B' U R U R' U2 R U R' B R"
+      }
+    ],
+    "0021-0312-3021": [
+      {
+        "cell": "U!D27",
+        "original": "(U2) R U R' B' U R U R' U' B U' R U' R'"
+      }
+    ],
+    "0021-0312-3210": [
+      {
+        "cell": "U!B28",
+        "original": "F R U' R' U R U R' U R U' R' F'"
+      }
+    ],
+    "0021-0321-2310": [
+      {
+        "cell": "U!D12",
+        "original": "(U') B' U R U' R' U' B R U2 R'"
+      }
+    ],
+    "0102-0123-0231": [
+      {
+        "cell": "L!B5",
+        "original": "(U') r U2 R' U F' r U' r' F2 U2 R U' r'"
+      }
+    ],
+    "0102-0132-1230": [
+      {
+        "cell": "L!B29",
+        "original": "R U2 R D R' U2 R D' R2"
+      }
+    ],
+    "0102-0132-2310": [
+      {
+        "cell": "L!B36",
+        "original": "(U') R2 D' R2 U R' D R2 B2 U2 B2 U' R'"
+      }
+    ],
+    "0102-0213-0213": [
+      {
+        "cell": "L!D31",
+        "original": "(U) R' U2 R2 D R' U R D' R2 U R"
+      }
+    ],
+    "0102-0213-2310": [
+      {
+        "cell": "L!D36",
+        "original": "(U') R2 D R2 U' R D' R2 F2 U2 F2 U R"
+      }
+    ],
+    "0102-0213-3012": [
+      {
+        "cell": "L!D29",
+        "original": "(U2) R' U2 R' D' R U2 R' D R2"
+      }
+    ],
+    "0102-0231-0123": [
+      {
+        "cell": "L!B16",
+        "original": "F R' F' r U R U' r'"
+      }
+    ],
+    "0102-0312-0123": [
+      {
+        "cell": "L!D16",
+        "original": "F' r U R' U' r' F R"
+      }
+    ],
+    "0102-0312-2130": [
+      {
+        "cell": "L!D18",
+        "original": "(U) F R U' R' U' R U2 R' U' F'"
+      }
+    ],
+    "0102-0312-2301": [
+      {
+        "cell": "L!D25",
+        "original": "(U) R U r' F R' F' r U' R U R' U2 R U2 R'"
+      }
+    ],
+    "0012-0123-0231": [
+      {
+        "cell": "T!D6",
+        "original": "(U2) F R U R2' F2 D' F' D F' R U' F'"
+      }
+    ],
+    "0012-0123-2301": [
+      {
+        "cell": "T!D2",
+        "original": "x D' R' U R D R2' D2 R U' R' D2 R2 x'"
+      }
+    ],
+    "0012-0213-1230": [
+      {
+        "cell": "T!D30",
+        "original": "r U R' U' r' F R F'"
+      }
+    ],
+    "0012-0213-3012": [
+      {
+        "cell": "T!D39",
+        "original": "(U') x' U' F U R2 U R2 F' R2 F U2 F' U R2 x"
+      },
+      {
+        "cell": "T!D39",
+        "original": "(U2) z U' R2 U R2 U' R U R' D R' U' R D' R U"
+      }
+    ],
+    "0012-0231-0123": [
+      {
+        "cell": "T!B30",
+        "original": "R' F' r U R U' r' F"
+      }
+    ],
+    "0012-0231-2301": [
+      {
+        "cell": "T!B39",
+        "original": "(U2) R U2 R' U2 R U' R' U r' F R F' r U' R'"
+      }
+    ],
+    "0012-0231-3102": [
+      {
+        "cell": "T!B33",
+        "original": "F U R U2 R' U R U R' F'"
+      }
+    ],
+    "0012-0312-1320": [
+      {
+        "cell": "T!B25",
+        "original": "(U2) r' D' r U' r' F2 r U' r' F' D r"
+      }
+    ],
+    "0012-0312-2301": [
+      {
+        "cell": "T!D23",
+        "original": "(U') x' R U2 R D2 R' U2 R D2 R2 x"
+      }
+    ],
+    "0012-0312-3021": [
+      {
+        "cell": "T!D27",
+        "original": "(U) R U R' U f' L U L' U' L' f R U' R'"
+      }
+    ],
+    "0012-0312-3210": [
+      {
+        "cell": "T!B28",
+        "original": "(U2) F R U R' U' R U' R' U' R U R' F'"
+      }
+    ],
+    "0012-0321-3012": [
+      {
+        "cell": "T!B13",
+        "original": "r B' R' B r2' F R F' r U R' U2 R"
+      }
+    ],
+    "1212-0123-0231": [
+      {
+        "cell": "H!D3",
+        "original": "(U') R' U2 R U R' U' R U R' U R"
+      }
+    ],
+    "1212-0123-0312": [
+      {
+        "cell": "H!B3",
+        "original": "(U') R U2 R' U' R U R' U' R U' R'"
+      }
+    ],
+    "1212-0123-1203": [
+      {
+        "cell": "H!B4",
+        "original": "R U R' U R U' R' U R U2 R'"
+      }
+    ],
+    "1212-0123-2013": [
+      {
+        "cell": "H!D4",
+        "original": "R' U' R U' R' U R U' R' U2 R"
+      }
+    ],
+    "1212-0132-0132": [
+      {
+        "cell": "H!D24",
+        "original": "(U) R' U2 R2 B' U R2 U R2 U' B U' R'"
+      }
+    ],
+    "1212-0132-0321": [
+      {
+        "cell": "H!B19",
+        "original": "F R U' R' U R U2 R' U' R U R' U' F'"
+      }
+    ],
+    "1212-0132-2031": [
+      {
+        "cell": "H!D23",
+        "original": "R' B' R2 U R2 U R2 U2 R2 U B R"
+      }
+    ],
+    "1212-0213-3201": [
+      {
+        "cell": "H!D12",
+        "original": "(U2) R' U' R U' R' U' r f' U f r'"
+      }
+    ],
+    "1212-0321-0132": [
+      {
+        "cell": "H!D8",
+        "original": "R' F R' F' R2 U R' U' R U' f R' f'"
+      }
+    ],
+    "1212-0321-1302": [
+      {
+        "cell": "H!B8",
+        "original": "f R f' U R' U R U' R2 F R F' R"
+      }
+    ],
+    "1122-0132-2310": [
+      {
+        "cell": "P!B37",
+        "original": "(U') R' U2 R U R' U R2 U' r' F R' F' r"
+      }
+    ],
+    "1122-0132-3012": [
+      {
+        "cell": "P!B30",
+        "original": "(U2) R U2 R' F R' F r U r' F2 R F'"
+      }
+    ],
+    "1122-0213-0213": [
+      {
+        "cell": "P!D28",
+        "original": "(U) R U B' U R2 U' R2 U' B R2 U2 R"
+      }
+    ],
+    "1122-0213-2103": [
+      {
+        "cell": "P!D24",
+        "original": "(U) F U R U' R' U R U2 R' U' R U R' F'"
+      }
+    ],
+    "1122-0213-2310": [
+      {
+        "cell": "P!D27",
+        "original": "(U2) R' B' U' R2 U2 R2 U' R2 U' R2 B R"
+      }
+    ],
+    "1122-0231-2013": [
+      {
+        "cell": "P!B18",
+        "original": "(U2) r' F R F' r U' R' U' R U' R'"
+      }
+    ],
+    "1122-0312-0123": [
+      {
+        "cell": "P!D30",
+        "original": "(U) F R' F2 r U' r' F' R F' R U2 R'"
+      }
+    ],
+    "1122-0312-0231": [
+      {
+        "cell": "P!D34",
+        "original": "(U') R' U' R U' B2 R' U2 R U2 R B2 R'"
+      }
+    ],
+    "1122-0312-1320": [
+      {
+        "cell": "P!D37",
+        "original": "(U') R U2 R' U' R U' R2 U r B' R B r'"
+      }
+    ],
+    "1122-0321-0132": [
+      {
+        "cell": "P!B11",
+        "original": "F R2 U' R U' R U' R' U2 R' U R2 F'"
+      }
+    ],
+    "1122-0321-1230": [
+      {
+        "cell": "P!D9",
+        "original": "(U') R U R' U r' F R F' r U' R' U R U2 R'"
+      }
+    ],
+    "1122-0321-2031": [
+      {
+        "cell": "P!D11",
+        "original": "(U2) F R2 U' R U2 R U R' U R' U R2 F'"
+      }
+    ],
+    "1122-0321-2103": [
+      {
+        "cell": "P!B12",
+        "original": "R U R' U' f D f' U2 f D' f' U R U' R'"
+      }
+    ],
+    "0222-0123-0231": [
+      {
+        "cell": "S/A!B7",
+        "original": "(U') R' U2 R U R' U R"
+      }
+    ],
+    "0222-0123-2013": [
+      {
+        "cell": "S/A!B10",
+        "original": "(U') R' D' F R2 U B U' B' R2 F' D R"
+      }
+    ],
+    "0222-0123-2130": [
+      {
+        "cell": "S/A!B4",
+        "original": "R U R' U R U2 R'"
+      }
+    ],
+    "0222-0132-2031": [
+      {
+        "cell": "S/A!B63",
+        "original": "R2 F R U R U' R' F' R U' R' U R"
+      }
+    ],
+    "0222-0132-3201": [
+      {
+        "cell": "S/A!B61",
+        "original": "(U2) R2 D' R U2 R' D R2 U R' U R"
+      }
+    ],
+    "0222-0213-1230": [
+      {
+        "cell": "S/A!B78",
+        "original": "(U) R' F R U R' U' R' F' D' R U R' D R2"
+      }
+    ],
+    "0222-0213-2310": [
+      {
+        "cell": "S/A!B72",
+        "original": "(U2) R U R' U R2 D R' U2 R D' R2"
+      }
+    ],
+    "0222-0321-1302": [
+      {
+        "cell": "S/A!B24",
+        "original": "(U) F U R' F R F' R U' R' U R U' R' F'"
+      }
+    ],
+    "0222-0321-3120": [
+      {
+        "cell": "S/A!B18",
+        "original": "(U2) R U R' U r' F R F' r U2 R'"
+      }
+    ],
+    "0222-0321-3201": [
+      {
+        "cell": "S/A!B22",
+        "original": "(U) L F U' R U R' U' R U R' U F' U' L'"
+      }
+    ],
+    "0111-0123-1203": [
+      {
+        "cell": "S/A!D12",
+        "original": "(U2) R' D' F R2 B U B' U' R2 F' D R"
+      }
+    ],
+    "0111-0123-3102": [
+      {
+        "cell": "S/A!D7",
+        "original": "(U') R U2 R' U' R U' R'"
+      }
+    ],
+    "0111-0132-1302": [
+      {
+        "cell": "S/A!D76",
+        "original": "(U2) R' U' R U R' F R U R' U' R' F' R2"
+      }
+    ],
+    "0111-0132-2310": [
+      {
+        "cell": "S/A!D72",
+        "original": "R' U' R U' R2 D' R U2 R' D R2"
+      }
+    ],
+    "0111-0213-3012": [
+      {
+        "cell": "S/A!D65",
+        "original": "(U2) R2 D' R U' R' D F R U R U' R' F' R"
+      }
+    ],
+    "0111-0213-3201": [
+      {
+        "cell": "S/A!D61",
+        "original": "R2 D R' U2 R D' R2 U' R U' R'"
+      }
+    ],
+    "0111-0321-2031": [
+      {
+        "cell": "S/A!D24",
+        "original": "(U) F R U R' U' R U R' F R' F' R U' F'"
+      }
+    ],
+    "0111-0321-2310": [
+      {
+        "cell": "S/A!D20",
+        "original": "(U) L U F U' R U' R' U R U' R' U F' L'"
+      }
+    ],
+    "0111-0321-3120": [
+      {
+        "cell": "S/A!D19",
+        "original": "(U2) R U2 r' F R' F' r U' R U' R'"
+      }
+    ]
+  }
+}

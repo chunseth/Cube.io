@@ -3,6 +3,7 @@ export const DEFAULT_SESSION_NAME = "Default Session";
 export const PRACTICE_SESSIONS = [
   { id: "oll-practice", name: "OLL Practice" },
   { id: "pll-practice", name: "PLL Practice" },
+  { id: "zbll-practice", name: "ZBLL Practice" },
 ] as const;
 export function normalizeDefaultSession(session: Session): Session {
   return session.id === "main" && ["Main", "Default 3×3"].includes(session.name)

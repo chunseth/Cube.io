@@ -90,7 +90,7 @@ export function turnStickers(
       : s,
   );
 }
-export function solvedStickers(type: "OLL" | "PLL"): Sticker[] {
+export function solvedStickers(type: "OLL" | "PLL" | "ZBLL"): Sticker[] {
   return Array.from({ length: 54 }, (_, id) => {
     const face = Math.floor(id / 9),
       row = Math.floor((id % 9) / 3),
@@ -114,7 +114,7 @@ export function solvedStickers(type: "OLL" | "PLL"): Sticker[] {
     };
   });
 }
-export function animationRig(algorithm: string, type: "OLL" | "PLL") {
+export function animationRig(algorithm: string, type: "OLL" | "PLL" | "ZBLL") {
   const turns = parseTurns(algorithm);
   // A solution can finish with rotated centers (x/z, wide moves, slices).
   // Orient the solved target to those final centers before reversing moves,
@@ -133,14 +133,15 @@ export function animationRig(algorithm: string, type: "OLL" | "PLL") {
   const frames = [start];
   for (const turn of turns)
     frames.push(turnStickers(frames[frames.length - 1], turn));
-  // Presentation-only return: undo explicit x rotations after the solution.
+  // A wide turn can already cancel an explicit x (e.g. CubeSkills OLL 36).
+  // Only return the view when the centers still need reorienting.
   // Keep these turns separate from the algorithm and its move counter.
   const xQuarters = turns
     .filter((turn) => turn.token[0] === "x")
     .reduce((sum, turn) => sum + Math.round(turn.angle / (Math.PI / 2)), 0);
   const netX = ((xQuarters % 4) + 4) % 4;
   const returnTurns: Turn[] =
-    netX === 0
+    !finalOrientation || netX === 0
       ? []
       : [
           {

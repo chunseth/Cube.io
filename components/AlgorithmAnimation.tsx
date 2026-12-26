@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Svg, { Polygon } from "react-native-svg";
 import {
   animationRig,
   projectStickers,
   turnStickers,
 } from "../domain/algorithmAnimation";
-import { ui } from "./theme";
+import { color, ui } from "./theme";
 const palette: Record<string, string> = {
   U: "#ffda67",
   R: "#f3a45c",
@@ -15,12 +15,72 @@ const palette: Record<string, string> = {
   L: "#f27c8b",
   B: "#74b5ff",
 };
-export function AlgorithmAnimation({
+export function AlgorithmPreview({
+  title,
+  algorithm,
+  type,
+  onClose,
+}: {
+  title: string;
+  algorithm: string;
+  type: "OLL" | "PLL" | "ZBLL";
+  onClose: () => void;
+}) {
+  return (
+    <View
+      style={{
+        position: "absolute",
+        top: 0,
+        bottom: 0,
+        left: 0,
+        right: 0,
+        justifyContent: "center",
+        alignItems: "center",
+        backgroundColor: "#00000088",
+        padding: 20,
+      }}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Close algorithm preview"
+        onPress={onClose}
+        style={{
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
+        }}
+      />
+      <View
+        onStartShouldSetResponder={() => true}
+        style={{
+          width: "100%",
+          maxWidth: 420,
+          borderRadius: 24,
+          padding: 20,
+          backgroundColor: color.surface,
+          borderWidth: 1,
+          borderColor: color.line,
+          elevation: 12,
+          boxShadow: "0 12px 40px #00000066",
+        }}
+      >
+        <Text style={[ui.label, { textAlign: "center" }]}>
+          {title} · Algorithm preview
+        </Text>
+        <AlgorithmAnimation algorithm={algorithm} type={type} />
+      </View>
+    </View>
+  );
+}
+
+function AlgorithmAnimation({
   algorithm,
   type,
 }: {
   algorithm: string;
-  type: "OLL" | "PLL";
+  type: "OLL" | "PLL" | "ZBLL";
 }) {
   const rig = useMemo(() => {
     try {

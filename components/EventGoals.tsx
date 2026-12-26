@@ -23,6 +23,7 @@ export function EventGoals({
   const options =
     event === "333mbf" ? [1] : scoredEvent(event) ? [1, 3] : [1, 3, 5, 12, 100];
   const goals = goalsFor(event, window);
+  if (!goals.length) return null;
   const next = goals.find((goal) => earned[goal.key] === undefined);
   return (
     <View style={{ marginTop: 22 }}>
@@ -42,7 +43,12 @@ export function EventGoals({
               onPress={() => setWindow(n)}
               style={[
                 ui.chip,
-                { flex: 1, paddingHorizontal: 2, alignItems: "center" },
+                {
+                  flex: 1,
+                  paddingHorizontal: 2,
+                  alignItems: "center",
+                  justifyContent: "center",
+                },
                 window === n && ui.selected,
               ]}
             >

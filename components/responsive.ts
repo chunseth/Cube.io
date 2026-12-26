@@ -11,6 +11,7 @@ export function useResponsiveLayout() {
   const columns = width >= 1000 ? 4 : wide ? 3 : 2;
   return {
     width,
+    windowHeight: window.height,
     wide,
     padding,
     columns,

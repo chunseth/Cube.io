@@ -52,3 +52,23 @@ export function puzzleRequest(
     send?.(request);
   });
 }
+
+const standardEvents: Partial<Record<EventId, EventId>> = {
+  "333bf": "333",
+  "333mbf": "333",
+  "444bf": "444",
+  "555bf": "555",
+};
+const upcoming = new Map<EventId, Promise<string>>();
+
+export function nextPuzzleScramble(event: EventId) {
+  const source = standardEvents[event] ?? event;
+  const current = upcoming.get(source) ?? puzzleRequest(source);
+  const next = puzzleRequest(source);
+  upcoming.set(source, next);
+  // Drop failed background requests without disturbing the current solve.
+  next.catch(() => {
+    if (upcoming.get(source) === next) upcoming.delete(source);
+  });
+  return current;
+}

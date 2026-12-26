@@ -1,5 +1,5 @@
 import { Case } from "./models";
-import { bundledById } from "./catalog";
+import { bundledById, migrateCase } from "./catalog";
 import {
   AUFS,
   algorithmWorks,
@@ -72,6 +72,12 @@ export function knownPracticeSetup(
   const item = known[Math.floor(Math.random() * known.length)];
   return executionSetup(item, previous);
 }
+function validAttribution(source: string, url?: string) {
+  return (
+    ((source === "cubing.io" || source === "cubeio") && url === undefined) ||
+    (typeof url === "string" && /^https:\/\//.test(url))
+  );
+}
 export function validateContent(value: unknown, existing: Case[]): Case[] {
   if (!value || typeof value !== "object")
     throw new Error("Expected a versioned content document.");
@@ -124,8 +130,7 @@ export function validateContent(value: unknown, existing: Case[]): Case[] {
           setupIds.has(setup.id) ||
           typeof setup.moves !== "string" ||
           typeof setup.source !== "string" ||
-          typeof setup.url !== "string" ||
-          !/^https:\/\//.test(setup.url) ||
+          !validAttribution(setup.source, setup.url) ||
           !["trainer", "published", "inverse"].includes(setup.kind) ||
           !verifySetup(setup.moves, c.type, reference.signature)
         )
@@ -145,8 +150,7 @@ export function validateContent(value: unknown, existing: Case[]): Case[] {
             !c.algorithms.includes(s.moves) ||
             typeof s.original !== "string" ||
             typeof s.source !== "string" ||
-            typeof s.url !== "string" ||
-            !/^https:\/\//.test(s.url),
+            !validAttribution(s.source, s.url),
         ))
     )
       throw new Error(`${c.name}: invalid algorithm attribution.`);
@@ -168,7 +172,7 @@ export function validateContent(value: unknown, existing: Case[]): Case[] {
       );
     ids.add(c.id);
   }
-  return doc.cases.map((c) => ({
+  return doc.cases.map(migrateCase).map((c) => ({
     ...c,
     name: c.name.trim(),
     family: c.family.trim() || "Unassigned",

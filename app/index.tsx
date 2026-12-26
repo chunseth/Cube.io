@@ -1,3 +1,5 @@
+import { AlgorithmPreview } from "../components/AlgorithmAnimation";
+import { SolutionList } from "../components/SolutionList";
 import { PuzzleHost } from "../components/PuzzleHost";
 import { TimerSettings } from "../components/TimerSettings";
 import { Guide } from "../components/Tutorial";
@@ -16,6 +18,7 @@ import { useResponsiveLayout } from "../components/responsive";
 import { useCallback, useEffect, useReducer, useState } from "react";
 import {
   ActivityIndicator,
+  type LayoutRectangle,
   useWindowDimensions,
   AppState,
   Modal,
@@ -52,6 +55,8 @@ import { RecognitionScope } from "../domain/recognition";
 import { formatTime, best } from "../domain/statistics";
 import { SessionScreen } from "../components/Session";
 import { Timer } from "../components/Timer";
+import { ZbllTrainer } from "../components/ZbllTrainer";
+import type { ZbllSet } from "../domain/zbllTraining";
 import {
   CaseImage,
   CubePreview,
@@ -65,6 +70,8 @@ import { color, ui } from "../components/theme";
 
 export default function App() {
   const insets = useSafeAreaInsets();
+  // Keep measuring the page while other tabs are open so the clock fits on its first frame.
+  const [viewport, setViewport] = useState<LayoutRectangle>();
   const [{ store, banners, record }, dispatch] = useReducer(
     achievementReducer,
     undefined,
@@ -78,19 +85,27 @@ export default function App() {
   const [tutorial, setTutorial] = useState(false);
   const [experienceSetup, setExperienceSetup] = useState(false);
   const [timerBusy, setTimerBusy] = useState(false);
-  const [training, setTraining] = useState<{
-      item: Case;
-      mode: "execution" | "recognition";
-      scope?: RecognitionScope;
-      recognitionMode?: "full" | "two-sided";
-      dailyDate?: string;
-      caseStats?: boolean;
-      returnToAlgorithms?: boolean;
-    } | null>(null),
+  const [zbllOpen, setZbllOpen] = useState(false);
+  const [training, setTraining] = useState<
+      | ((
+          | {
+              item: Case;
+              mode: "execution" | "recognition";
+            }
+          | { item: ZbllSet; mode: "execution" }
+        ) & {
+          scope?: RecognitionScope;
+          recognitionMode?: "full" | "two-sided";
+          dailyDate?: string;
+          caseStats?: boolean;
+          returnToAlgorithms?: boolean;
+        })
+      | null
+    >(null),
     [detail, setDetail] = useState<Case | undefined>();
   const [algorithmView, setAlgorithmView] = useState<AlgorithmViewState>({
     type: "OLL",
-    family: "all",
+    families: [],
     pbSort: null,
   });
   const [prompt, setPrompt] = useState<{ id: string; count: number } | null>(
@@ -195,7 +210,12 @@ export default function App() {
     };
   }, [ready, update]);
   useEffect(() => {
-    if (!training || training.mode !== "execution") return;
+    if (
+      !training ||
+      training.mode !== "execution" ||
+      training.item.type === "ZBLL"
+    )
+      return;
     const id = training.item.id;
     const count = store.attempts.filter(
       (a) => a.caseId === id && a.mode === "execution",
@@ -215,7 +235,7 @@ export default function App() {
     const caseToReopen = training?.item;
     setTraining(null);
     setActive(false);
-    if (returnToAlgorithms && caseToReopen) {
+    if (returnToAlgorithms && caseToReopen && caseToReopen.type !== "ZBLL") {
       setDetail(caseToReopen);
       setTab("Algorithms");
     } else setTab("Train");
@@ -304,6 +324,7 @@ export default function App() {
           </Pressable>
         )}
         <View
+          onLayout={(e) => setViewport(e.nativeEvent.layout)}
           style={{
             flex: 1,
             width: "100%",
@@ -320,6 +341,7 @@ export default function App() {
             training.mode === "execution" ? (
               <Timer
                 key={training.item.id}
+                viewport={viewport}
                 blocked={settings || experienceSetup || !!prompt}
                 store={store}
                 update={update}
@@ -346,7 +368,12 @@ export default function App() {
           ) : tab === "Timer" ? (
             <Timer
               key={store.activeSessionId}
+              viewport={viewport}
               onLevels={() => setExperienceSetup(true)}
+              onZbllTrainer={() => {
+                setZbllOpen(true);
+                setTab("Train");
+              }}
               blocked={experienceSetup || settings}
               store={store}
               update={update}
@@ -382,8 +409,25 @@ export default function App() {
             />
           ) : tab === "Progress" ? (
             <Progress store={store} />
+          ) : zbllOpen ? (
+            <ZbllTrainer
+              store={store}
+              update={update}
+              back={() => setZbllOpen(false)}
+              manageCases={(zbll) => {
+                setAlgorithmView((view) => ({ ...view, zbll }));
+                setDetail(undefined);
+                setTab("Algorithms");
+              }}
+              start={(item) => setTraining({ item, mode: "execution" })}
+              history={() => {
+                update((s) => activateSession(s, "zbll-practice"));
+                setTab("Session");
+              }}
+            />
           ) : (
             <Train
+              openZbll={() => setZbllOpen(true)}
               openPractice={openPractice}
               store={store}
               start={start}
@@ -397,6 +441,7 @@ export default function App() {
             disabled={timerBusy}
             select={(t) => {
               setDetail(undefined);
+              setZbllOpen(false);
               setTab(t);
               if (
                 (t === "Train" || t === "Algorithms") &&
@@ -459,7 +504,7 @@ export default function App() {
             <Button title="Not yet" onPress={() => setPrompt(null)} />
           </Sheet>
         )}
-        <AchievementBanner />
+        <AchievementBanner reserveSpace />
       </SafeAreaView>
     </AchievementProvider>
   );
@@ -569,15 +614,20 @@ function GuidedPractice({
     },
   );
   const [phase, setPhase] = useState<TimerPhase>("idle");
+  const [viewport, setViewport] = useState<LayoutRectangle>();
   const { step, store } = practice;
   const tab = steps[step].tab;
   const update: UpdateStore = (change) => dispatch({ type: "update", change });
   return (
     <>
-      <View style={{ flex: 1 }}>
+      <View
+        style={{ flex: 1 }}
+        onLayout={(e) => setViewport(e.nativeEvent.layout)}
+      >
         {tab === "Timer" ? (
           <Timer
             key={store.activeSessionId}
+            viewport={viewport}
             store={store}
             update={update}
             blocked={step !== "time" && step !== "inspect" && step !== "swipe"}
@@ -630,6 +680,7 @@ function GuidedPractice({
 }
 function Train({
   guide,
+  openZbll,
   openPractice,
   store,
   start,
@@ -641,6 +692,7 @@ function Train({
     select: (type: "OLL" | "PLL") => void;
     back: () => void;
   };
+  openZbll?: () => void;
   openPractice: (type: "OLL" | "PLL") => void;
   start: (
     c: Case,
@@ -649,14 +701,14 @@ function Train({
     recognitionMode?: "full" | "two-sided",
     dailyDate?: string,
   ) => void;
-  update: (fn: (s: Store) => Store) => void;
+  update: UpdateStore;
 }) {
   const layout = useResponsiveLayout();
-  const [detail, setDetail] = useState<Case | null>(null);
   const [dailyDetail, setDailyDetail] = useState<{
-    id: string;
+    item: Case;
     date: string;
   } | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
   const [cubeTouched, setCubeTouched] = useState(false);
   const [practiceType, setPracticeType] = useState<"OLL" | "PLL" | null>(null);
   const [filter, setFilter] = useState<"OLL" | "PLL" | null>(null);
@@ -668,84 +720,104 @@ function Train({
     allLearned(type).filter(
       (c) => !(store.selected[`targeted:${type}`] ?? []).includes(c.id),
     );
-  if (detail)
+  if (dailyDetail) {
+    const { item: detail, date } = dailyDetail;
+    const learnedCase = store.learned.includes(detail.id);
     return (
-      <ScrollView
-        scrollEnabled={!cubeTouched}
-        showsVerticalScrollIndicator={false}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[ui.page, layout.page]}
-      >
-        <BackButton
-          onPress={() => {
-            setDetail(null);
-            setDailyDetail(null);
-          }}
-        />
-        <Text style={[ui.title, { marginTop: 18 }]}>
-          {detail.type === "OLL"
-            ? `OLL ${detail.number} · ${detail.family}`
-            : detail.name}
-        </Text>
-        {detail.type === "PLL" && (
-          <Text style={[ui.subtitle, { marginTop: 6 }]}>{detail.family}</Text>
-        )}
-        <View style={[ui.card, { alignItems: "center", marginTop: 22 }]}>
-          <CubePreview
-            onInteractionChange={setCubeTouched}
-            notation={detail.setup}
-            oll={detail.type === "OLL"}
-            size={Math.min(270, layout.width - layout.padding * 2 - 42)}
+      <>
+        <ScrollView
+          scrollEnabled={!cubeTouched}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[ui.page, layout.page]}
+        >
+          <View style={ui.between}>
+            <BackButton onPress={() => setDailyDetail(null)} />
+            <Text style={[ui.label, { marginBottom: 0 }]}>
+              DAILY {detail.type}
+            </Text>
+          </View>
+          <View style={[ui.card, { marginTop: 16 }]}>
+            <Text style={ui.title}>
+              {detail.type === "OLL" ? `OLL ${detail.number}` : detail.name}
+            </Text>
+            <Text style={[ui.subtitle, { marginTop: 4 }]}>{detail.family}</Text>
+            <View style={{ alignItems: "center" }}>
+              <CubePreview
+                onInteractionChange={setCubeTouched}
+                notation={detail.setup}
+                oll={detail.type === "OLL"}
+                size={Math.min(208, layout.width - layout.padding * 2 - 42)}
+              />
+            </View>
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: learnedCase }}
+              accessibilityLabel="Mark as learned"
+              onPress={() =>
+                update(
+                  (s) => ({
+                    ...s,
+                    learned: s.learned.includes(detail.id)
+                      ? s.learned.filter((id) => id !== detail.id)
+                      : [...s.learned, detail.id],
+                  }),
+                  { learning: "learn" },
+                )
+              }
+              style={[
+                ui.button,
+                { borderWidth: 1, borderColor: color.blue },
+                learnedCase && ui.selected,
+              ]}
+            >
+              <Text style={ui.buttonText}>
+                {learnedCase ? "✓ Learned" : "Mark as learned"}
+              </Text>
+            </Pressable>
+          </View>
+          <View style={{ gap: 10 }}>
+            <Button
+              title="Practice execution"
+              onPress={() =>
+                start(detail, "execution", "single", undefined, date)
+              }
+            />
+            <Button
+              title="Practice mixed recognition"
+              disabled={!recognitionReady(detail, store.cases)}
+              onPress={() =>
+                start(detail, "recognition", "similar", "two-sided")
+              }
+            />
+            <Text style={ui.subtitle}>
+              Quiz today's case alongside similar patterns.
+            </Text>
+          </View>
+          <SolutionList
+            daily
+            item={detail}
+            store={store}
+            update={update}
+            play={setPreview}
           />
-        </View>
-        <View style={ui.card}>
-          <Text style={ui.label}>ALGORITHM</Text>
-          <Text style={[ui.text, { fontSize: 17, lineHeight: 27 }]}>
-            {detail.algorithms[0] || "No algorithm added yet"}
-          </Text>
-        </View>
-        <Button
-          title="Practice execution"
-          onPress={() =>
-            start(
-              detail,
-              "execution",
-              "single",
-              undefined,
-              dailyDetail?.id === detail.id ? dailyDetail.date : undefined,
-            )
-          }
-        />
-        <View style={{ height: 12 }} />
-        <Button
-          title={
-            dailyDetail?.id === detail.id
-              ? "Practice mixed recognition"
-              : detail.type === "OLL"
-                ? "Practice family recognition"
-                : "Practice 2-face recognition"
-          }
-          disabled={!recognitionReady(detail, store.cases)}
-          onPress={() =>
-            start(
-              detail,
-              "recognition",
-              dailyDetail?.id === detail.id
-                ? "similar"
-                : detail.type === "OLL"
-                  ? "family"
-                  : "single",
-              "two-sided",
-            )
-          }
-        />
-        {dailyDetail?.id === detail.id && (
-          <Text style={[ui.subtitle, { marginTop: 8 }]}>
-            Quiz today's case alongside similar patterns.
-          </Text>
+        </ScrollView>
+        {preview && (
+          <Modal
+            transparent
+            animationType="fade"
+            onRequestClose={() => setPreview(null)}
+          >
+            <AlgorithmPreview
+              title={detail.name}
+              algorithm={preview}
+              type={detail.type}
+              onClose={() => setPreview(null)}
+            />
+          </Modal>
         )}
-      </ScrollView>
+      </>
     );
+  }
   if (practiceType)
     return (
       <ScrollView
@@ -923,44 +995,49 @@ function Train({
     >
       <Text style={[ui.title, { marginBottom: 16 }]}>Train</Text>
       <View style={{ gap: 10, marginBottom: 24 }}>
-        {(["OLL", "PLL"] as const).map((type) => (
-          <Pressable
-            key={type}
-            accessibilityRole="button"
-            accessibilityLabel={type + " Trainer"}
-            disabled={!!guide && guide.type !== type}
-            onPress={() => {
-              setFilter(null);
-              setPracticeType(type);
-              guide?.select(type);
-            }}
-            style={({ pressed }) => [
-              ui.button,
-              {
-                flexDirection: "row",
-                gap: 16,
-                minHeight: 78,
-                ...(guide?.type === type
-                  ? { borderWidth: 1, borderColor: color.accent }
-                  : {}),
-                opacity:
-                  guide && guide.type !== type ? 0.4 : pressed ? 0.75 : 1,
-              },
-            ]}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={[ui.buttonText, { fontSize: 20 }]}>
-                {type} Trainer
-              </Text>
-              <Text style={ui.subtitle}>
-                {type === "OLL"
-                  ? "Orient the last layer"
-                  : "Permute the last layer"}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={color.accent} />
-          </Pressable>
-        ))}
+        {(["OLL", "PLL", "ZBLL"] as const).map((type) =>
+          type === "ZBLL" && !openZbll ? null : (
+            <Pressable
+              key={type}
+              accessibilityRole="button"
+              accessibilityLabel={type + " Trainer"}
+              disabled={!!guide && guide.type !== type}
+              onPress={() => {
+                if (type === "ZBLL") return openZbll?.();
+                setFilter(null);
+                setPracticeType(type);
+                guide?.select(type);
+              }}
+              style={({ pressed }) => [
+                ui.button,
+                {
+                  flexDirection: "row",
+                  gap: 16,
+                  minHeight: 78,
+                  ...(guide?.type === type
+                    ? { borderWidth: 1, borderColor: color.accent }
+                    : {}),
+                  opacity:
+                    guide && guide.type !== type ? 0.4 : pressed ? 0.75 : 1,
+                },
+              ]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[ui.buttonText, { fontSize: 20 }]}>
+                  {type} Trainer
+                </Text>
+                <Text style={ui.subtitle}>
+                  {type === "OLL"
+                    ? "Orient the last layer"
+                    : type === "PLL"
+                      ? "Permute the last layer"
+                      : "Execution by family or corner group"}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={color.accent} />
+            </Pressable>
+          ),
+        )}
       </View>
       {(["OLL", "PLL"] as const).map((t) => {
         const item = store.cases.find(
@@ -971,15 +1048,14 @@ function Train({
           <Pressable
             key={t}
             onPress={() => {
-              setDailyDetail({ id: item.id, date: localDate() });
-              setDetail(item);
+              setDailyDetail({ item, date: localDate() });
             }}
             style={ui.card}
           >
             <View style={ui.between}>
               <Text style={ui.label}>DAILY {t}</Text>
               <Text style={ui.badge}>
-                {store.learned.includes(item.id) ? "" : "New!"}
+                {store.learned.includes(item.id) ? "✓ Learned" : "New!"}
               </Text>
             </View>
             <View

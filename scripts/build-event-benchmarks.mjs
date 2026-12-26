@@ -50,7 +50,7 @@ function ladder(id, kind, results) {
   const targets = [90, 75, 50, 25, 10, 5, 1].map((p) =>
     score(results[Math.ceil((count * p) / 100) - 1]),
   );
-  // Keep the familiar Cube.io 3×3 goals, including the original sub-30 to sub-10.
+  // Keep the familiar Cubing.io 3×3 goals, including the original sub-30 to sub-10.
   if (id === "333") targets.push(30, 25, 20, 15, 12, 10, 9, 8, 7, 6, 5);
   // Round-number practice steps between widely spaced distribution targets.
   const landmarks = {

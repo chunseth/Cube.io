@@ -1,16 +1,15 @@
-# Cube.io last-layer catalog
+# Cubing.io last-layer catalog
 
-The bundled catalog contains all 57 OLL and 21 PLL cases. OLL is grouped by J Perm's shape names; PLL is grouped by its conventional permutation name. These records power the offline Algorithms and Train screens on existing and new installs.
+The training catalog contains all 57 OLL and 21 PLL cases. Algorithms also includes the [ZBLL library](zbll.html). OLL is grouped by J Perm's shape names; PLL is grouped by its conventional permutation name. These records power the offline Algorithms and Train screens on existing and new installs.
 
-The source snapshot was collected on October 24, 2026 from [J Perm OLL](https://jperm.net/algs/oll), [J Perm PLL](https://jperm.net/algs/pll), [SpeedCubeDB OLL](https://speedcubedb.com/a/3x3/OLL), and [SpeedCubeDB PLL](https://speedcubedb.com/a/3x3/PLL). Only algorithm moves, setup moves, case metadata, and reference diagram sticker data are stored. The diagrams are original Cube.io vector artwork generated from simulated cube states.
+Each case includes the algorithms from the CubeSkills [OLL](https://www.cubeskills.com/uploads/pdf/tutorials/oll-algorithms.pdf) and [PLL](https://www.cubeskills.com/uploads/pdf/tutorials/pll-algorithms.pdf) sheets by Feliks Zemdegs and Andy Klise. The suggested algorithm comes first, followed by the published alternatives and distinct Cubing.io solutions. The October 24, 2026 snapshot of [J Perm OLL](https://jperm.net/algs/oll) and [J Perm PLL](https://jperm.net/algs/pll) supplies trainer scrambles and case metadata only.
 
 ## Contents
 
-- `cases.json`: 78 case records, 411 distinct solution algorithms, 4,735 attributed setup records, and recognition answer choices.
-- `sources/jperm.json`: every published alternative algorithm and all 4,188 original trainer scrambles from J Perm's OLL/PLL data. Source array positions are retained.
-- `sources/speedcubedb.json`: 78 explicit setups, the standard algorithms and alternatives displayed on the category pages, and reference sticker patterns. This is a dated snapshot of the displayed alternatives, not every community submission or the entire SpeedCubeDB site.
-- `sources/manifest.json`: source URLs, retrieval date, and SHA-256 digests of the source responses.
-- `verification.json`: totals and rejected entries. The current snapshot has zero rejected entries.
+- [cases.json](cases.json) contains 78 cases, 589 distinct solutions, 4,777 setup records and recognition answers.
+- [sources/cubeskills.json](sources/cubeskills.json) lists 124 reference sequences in sheet order within each case. The offline search supplies the remaining 465 solutions.
+- [sources/jperm.json](sources/jperm.json) retains J Perm’s original source positions and notation. [sources/manifest.json](sources/manifest.json) records retrieval dates, URLs and response digests.
+- [verification.json](verification.json) records the number of states checked for each case and the alignment for every solution.
 - `images/manifest.json`: a stable mapping from each case ID to its custom image ID and SVG filename.
 - `images/index.html`: a browsable atlas of all 78 case diagrams, with setup and solution algorithms.
 - `oll-recognition.json`: 57 OLL identification quizzes with four U-alignment variants per case and documented distractor selection.
@@ -19,29 +18,57 @@ The source snapshot was collected on October 24, 2026 from [J Perm OLL](https://
 - `pll-similarity.json`: all 1,680 per-angle comparisons against the other 20 PLLs. This larger analysis file is not bundled into the app.
 - `pll-quizzes/index.html` and `pll-quizzes/audit.json`: the complete PLL lookalike review, per-case peer summaries, visible candidate cube comparisons, and distractor rationale.
 
-## Setups and solutions
+## ZBLL
 
-Hold a solved cube with **yellow on U and green on F** before applying a setup. Published setup rotations are explicitly returned to this reference frame. Move spellings such as `U2'` and `Rw` are normalized to `U2` and `r`; the source text is retained when it differs.
+[Browse the atlas](zbll.html) or use Algorithms → ZBLL. The [catalog](zbll.json) contains 472 non-PLL cases. The PLL shortcut opens the remaining 21 cases in the existing library. Cubing.io assigns case numbers locally. For example, Pi1.02 belongs to the Pi family, first corner group, second edge pattern.
 
-Each setup has a stable ID, case ID, source URL, source name, kind, executable moves, and verification result. There are three kinds:
+| Yellow corner pattern | Corner groups | Cases |
+| --- | ---: | ---: |
+| U, L, T, Pi, Sune (S), Anti-Sune (AS) | 6 each | 72 each |
+| H | 4 | 40 |
 
-| Kind        | Count | Meaning                                                                                                                                            |
-| ----------- | ----: | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `trainer`   | 4,188 | The complete finite J Perm OLL/PLL scramble banks, with their original case correlations.                                                          |
-| `published` |    78 | Explicit SpeedCubeDB setup moves. These are also the default diagram setups.                                                                       |
-| `inverse`   |   469 | Alternative setups derived locally by inverting a source algorithm after closing its final cube rotation. `derivedFrom` identifies that algorithm. |
+Match the top pattern, compare the corners with the side edges hidden, then match the side edges. The diagrams in a group all share the same corners. Each group has 12 cases except H1 and H4, which have eight each due to rotational symmetry. Each ID encodes the smallest combination of corner twists, corner permutation and edge permutation across starting and finishing U turns.
 
-The 4,735 records retain separate provenance when two sources give the same moves. The trainer deduplicates identical executable strings and adds a random U alignment. Setups containing S or E slice moves stay in the catalog but are never served as trainer scrambles. It does not require a scramble to be the inverse of the selected solution algorithm.
+Run `npm run catalog:zbll` to regenerate all three files. The [generator](../scripts/build-zbll.cjs) starts from solved and matches paths with identical edge orientation, centers and first two layers. The search uses up to 16 turns for three-face sequences and 12 for four-face or S-slice sequences. The ranking rewards shorter algorithms and repeatable triggers. It estimates execution ease without claiming a globally shortest solution or measured finger speed.
 
-OLL verification checks the last-layer **orientation pattern** and solved F2L, ignoring last-layer permutation. Solving an OLL need only orient the last layer while preserving F2L. The resulting PLL can vary. PLL verification additionally requires an oriented last layer and the claimed permutation, allowing initial and final U alignment. Whole-cube rotations are normalized using centers. Solved/skip states are not mislabeled as one of the 78 non-skip cases.
+The [grip audit](sources/zbll-grips.json) records preferred alternatives from [Mold Brained ZBLL](https://docs.google.com/spreadsheets/d/1BiQZkCZvTDRlW6Y6jTBHXPPjZF9k55x8YJgXXs5nhCs/edit?gid=1431185511#gid=1431185511). The comparison checked 805 sequences from the H, L, P, T, S/A and U tabs against the app’s case signatures. U4.09 and AS5.05 had no matching reference sequence. The app keeps its own numbering and U adjustments.
 
-Every distinct algorithm is checked from the independently sourced published setup under possible U alignments. No claim is made that an algorithm can be applied immediately without inspecting the cube and choosing its starting angle. Source rotations and finger-trick grouping remain available in algorithm provenance; stored executable algorithms use normalized move notation.
+In 76 cases the builder substitutes preferred grips for 82 right-handed solutions after matching the cube position after every turn. Where grips merge, it fills the open slot from the original ranking and checks that choice against the reference. The atlas links the resulting 79 preferred options to their cells. They appear first in sheet order, followed by the other solutions. Bookmarks follow the equivalent grip.
+
+The 2,369 algorithms include four right-hand options per case, a left-hand option without R or r, and a paired S and S' option in nine cases. Each move token, including a rotation, counts as one turn in the display. T3.10 includes a final z' to restore its starting grip. Blue starting and finishing U turns are shown separately and included in playback.
+
+The [replay audit](zbll-verification.json) records the exact alignment for each solution. Cubejs and KPuzzle check the algorithms independently. Across the 26 possible nonzero twist patterns, 24 corner permutations and 12 parity-compatible edge permutations, every one of the 7,488 positions belongs to exactly one case. KPuzzle checks all 37,584 solution and position pairs. Tests also compare every animation's starting stickers to its diagram and its ending stickers to a solved cube.
+
+## Generating OLL and PLL solutions
+
+[The search](../scripts/generate-solutions.cjs) starts from a solved cube. It generates short move sequences, groups paths that place the same first-two-layer pieces and centers identically, then joins one path to the inverse of another. This leaves only the last layer changed. The search also considers inverses and left-handed mirrors. It reads no source algorithms.
+
+The generator groups results by orientation for OLL and permutation for PLL, allowing U alignments. It favors short sequences and repeatable three-turn triggers such as `R U R'`. It penalizes hand changes, front turns and double turns. The ranking estimates ease of execution. Actual speed depends on the solver.
+
+The shortlist excludes variants that just change turn direction, substitute wide turns throughout, or reorder commuting layers. It also checks the number of turn edits between right-handed options. A matching J Perm trainer state identifies the case after the search.
+
+The [catalog builder](../scripts/build-case-catalog.cjs) compares the cube after each layer turn with the centers returned to their original positions. It tries all four starting grips around the vertical axis. When the entire sequence matches, CubeSkills supplies the preferred grip. Left-handed and slice options are compared within their own categories. Distinct sequences remain available even when they require a different initial U turn.
+
+## OLL and PLL setups and verification
+
+Start with **yellow on U and green on F**. Each diagram keeps the original setup from the first search result. The app accounts for the sheet's leading y rotations and final U adjustments by calculating the alignment from that diagram. Blue moves show the starting adjustment, any return to the original orientation and the final U adjustment. Rotations inside an algorithm stay in place, including Na's bracketed R' before the final z'.
+
+For Aa, the diagram needs U' before the suggested `x R' U R' D2 R U' R' D2 R2 x'` and U after it. The former x' grip traverses the same positions but swaps the roles of the U and D faces.
+
+Each setup has a stable ID, case ID, source, executable moves and verification result. External entries include their source URL. There are 4,188 J Perm trainer scrambles and 589 inverse setups from the solutions. The trainer deduplicates identical moves, excludes S and E slices and varies the U alignment.
+
+The build fails before writing the catalog if a setup or algorithm fails verification.
+
+1. Cube.js checks each setup against its case signature and verifies that every solution works from an independently labeled trainer scramble. The animation tests compare all 54 sticker positions with Cube.js after every move.
+2. [A second verifier](../scripts/verify-solutions.mjs) uses cubing.js KPuzzle. It constructs every legal state for each case from the trainer reference, checks that no cases overlap, and replays every solution across all those states. It also checks each displayed diagram.
+3. OLL covers 215 orientations with 288 parity-compatible permutations each, or 61,920 states. Every solution must orient the last layer and preserve F2L. PLL covers 284 non-skip states. Every solution must solve the entire cube after alignment.
+4. The tests repeat the independent audit and compare the results with the saved report and the alignments used by the app. The current catalog passes 448,748 algorithm and state combinations.
 
 ## Diagrams
 
-Image IDs follow `cubeio-oll-01-v1` through `cubeio-oll-57-v1` and `cubeio-pll-aa-v1`, etc. Each image exposes the **nine U stickers and all twelve side stickers of the last layer**: B above, F below, L to the left, R to the right. This contains the complete last-layer recognition pattern without hiding a side. F2L stickers are omitted because F2L is verified solved.
+Image IDs follow `cubingio-oll-01-v1` through `cubingio-oll-57-v1` and `cubingio-pll-aa-v1`, etc. Each image exposes the **nine U stickers and all twelve side stickers of the last layer**: B above, F below, L to the left, R to the right. This contains the complete last-layer recognition pattern without hiding a side. F2L stickers are omitted because F2L is verified solved.
 
-OLL diagrams highlight yellow orientation and mute other colors. PLL diagrams show the full side-color permutation. The F/B/L/R labels identify fixed faces; the label colors on PLL diagrams show their reference center colors. The cube scheme follows Cube.io's existing convention: yellow U, white D, green F, blue B, orange R, red L. The static SVG atlas and live React Native diagrams share the same geometry and colors.
+OLL diagrams highlight yellow orientation and mute other colors. PLL diagrams show the full side-color permutation. The F/B/L/R labels identify fixed faces; the label colors on PLL diagrams show their reference center colors. The cube scheme follows Cubing.io's existing convention: yellow U, white D, green F, blue B, orange R, red L. The static SVG atlas and live React Native diagrams share the same geometry and colors.
 
 ## Two-sided OLL identification
 
@@ -92,8 +119,6 @@ For example, OLL 1 is quizzed alongside OLL 2, 3, and 4; OLL 20 alongside OLL 17
 
 ## Rebuild and verify
 
-Run `npm run catalog:build` to regenerate the bundled records, verification report, vector assets, and atlas from the checked-in source snapshots. Run `npm test` and `npm run typecheck` afterward. Tests cover every setup at all four U alignments, independent source sticker patterns, algorithms, imports, migration, and diagram indexing.
+Run `npm run catalog:build` offline to regenerate the catalog, verification report, vector diagrams, atlas and quiz banks. Then run `npm test` and `npm run typecheck`. Use `npm run catalog:fetch` only to refresh the J Perm snapshot. The importer reads literal values from the TypeScript syntax tree without executing downloaded JavaScript.
 
-To refresh public source data, run `npm run catalog:fetch`, then rebuild and inspect the verification report. Source JavaScript is parsed as a TypeScript syntax tree to read string/array literals; downloaded code is never evaluated. Snapshot-count assertions intentionally catch incomplete downloads or source structure changes.
-
-The content editor still imports/exports version-1 documents, with optional provenance and setup-bank fields. Imports now validate case semantics and recompute verification instead of trusting a supplied verified flag. Existing authored case names, setups, family labels, and answer choices are preserved when the bundled catalog is merged; algorithm alternatives are combined. Learned flags, selected/custom algorithms, solve history, sessions, and attempts remain in their existing store fields.
+The app migrates saved cases and version-1 imports using source provenance. Retired source entries and their default setups are replaced. Matching current solutions remain available, as do custom moves, authored setups, case names, family labels, answer choices and progress. Bookmarks for replaced grips transfer to their CubeSkills equivalents unless the original moves are saved as a custom algorithm.

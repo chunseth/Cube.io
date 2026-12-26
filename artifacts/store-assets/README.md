@@ -1,4 +1,4 @@
-# Cube.io icon and native screenshots
+# Cubing.io icon and native screenshots
 
 ## Icon
 
@@ -15,7 +15,7 @@ Each device folder contains:
 
 1. `01-aa-perm-learned.png`: Aa Perm learned, execution PB 1.43 s, recognition PB 0.82 s.
 2. `02-oll-23-unlearned.png`: OLL 23 unlearned, no execution or recognition PBs.
-3. `03-oll-13-mid-move.png`: first J Perm OLL 13 algorithm, paused halfway through move 4 (U'). Algorithm: F U R U' R2 F' R U R U' R'.
+3. `03-oll-13-mid-move.png`: an OLL 13 demonstration paused during playback.
 4. `04-progress-168-solves.png`: Progress with 168 session solves and Ao5, Ao12, Ao100 chart lines. The iPhone capture is scrolled to show the full chart and its 168-solve axis.
 5. `05-timer.png`: Timer with populated session statistics.
 6. `06-train.png`: Train with daily OLL/PLL and practice controls.

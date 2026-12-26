@@ -31,14 +31,23 @@ test("display precision truncates across minutes without changing saved time", (
 test("practice events include legacy sessions and custom sessions, and never start inspection", () => {
   assert.equal(eventOf({ id: "oll-practice", event: "333" }), "oll");
   assert.equal(trainer(eventOf({ id: "mine", event: "pll" })), "PLL");
+  assert.equal(trainer(eventOf({ id: "zbll-practice", event: "333" })), "ZBLL");
+  assert.equal(trainer(eventOf({ id: "custom", event: "zbll" })), "ZBLL");
   assert.equal(eventOf({ id: "old" }), "333");
   for (const event of Object.keys(events)) {
     if (!trainer(event)) assert.ok(icons[event]?.path?.length > 20, event);
     assert.equal(
       usesInspection(event),
-      !["oll", "pll", "333fm", "333bf", "444bf", "555bf", "333mbf"].includes(
-        event,
-      ),
+      ![
+        "oll",
+        "pll",
+        "zbll",
+        "333fm",
+        "333bf",
+        "444bf",
+        "555bf",
+        "333mbf",
+      ].includes(event),
     );
   }
 });
@@ -50,6 +59,7 @@ test("review count includes successful full puzzles and excludes DNFs, trainers 
       sessions: [
         { id: "oll-practice", solves: [solved] },
         { id: "custom", event: "pll", solves: [solved] },
+        { id: "zbll-practice", solves: [solved] },
         {
           id: "regular",
           event: "222",

@@ -196,17 +196,26 @@ test("matching bars/headlights does not collapse H/Z or opposite U-perm directio
         .move(u)
         .asString(),
     );
-  const h = features("h"),
-    z = features("z", "U");
-  assert.equal(h.equalityPattern, z.equalityPattern);
-  assert.deepEqual(h.headlights, z.headlights);
-  assert.deepEqual(h.bars, z.bars);
-  assert.notEqual(h.pattern, z.pattern);
-  assert.notDeepEqual(h.oppositeColorPairs, z.oppositeColorPairs);
-  const ua = features("ua"),
-    ub = features("ub");
-  assert.equal(ua.equalityPattern, ub.equalityPattern);
-  assert.notEqual(ua.pattern, ub.pattern);
+  // Find views with the same sticker groupings independently of the
+  // primary solution's starting angle.
+  function matchedViews(first, second) {
+    const pairs = aufs.flatMap((a) =>
+      aufs.map((b) => [features(first, a), features(second, b)]),
+    );
+    const matches = pairs.filter(
+      ([a, b]) => a.equalityPattern === b.equalityPattern,
+    );
+    assert.ok(matches.length);
+    return matches;
+  }
+  for (const [h, z] of matchedViews("h", "z")) {
+    assert.deepEqual(h.headlights, z.headlights);
+    assert.deepEqual(h.bars, z.bars);
+    assert.notEqual(h.pattern, z.pattern);
+    assert.notDeepEqual(h.oppositeColorPairs, z.oppositeColorPairs);
+  }
+  for (const [ua, ub] of matchedViews("ua", "ub"))
+    assert.notEqual(ua.pattern, ub.pattern);
 });
 
 test("PLL prompts render all upper colors, exactly UFR, and two null F2L surfaces", () => {

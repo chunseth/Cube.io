@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Cube.io",
+    "name": "Cubing.io",
     "slug": "cube-io",
-    "version": "1.3.0",
+    "version": "2.0.1",
     "icon": "./assets/icon.png",
     "scheme": "cubeio",
     "orientation": "default",

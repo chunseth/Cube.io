@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Preferences, Store } from "../domain/models";
 import { ui, color } from "./theme";
 import { Button, Sheet } from "./common";
+import { KoFiLink } from "./KoFiLink";
 import {
   backgroundUri,
   chooseBackground,
@@ -271,6 +272,8 @@ export function TimerSettings({
       <Text style={[ui.subtitle, { marginVertical: 14 }]}>
         Your photo stays on this device.
       </Text>
+      {heading("Support Cubing.io")}
+      <KoFiLink />
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: credits }}

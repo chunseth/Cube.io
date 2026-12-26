@@ -1,0 +1,182 @@
+{
+  "oll-01": ["(R U2') (R2' F R F') U2' (R' F R F')"],
+  "oll-02": [
+    "F (R U R' U') F' f (R U R' U') f'",
+    "y (r U r') U2 R U2' R' U2 (r U' r')"
+  ],
+  "oll-03": ["f (R U R' U') f' U' F (R U R' U') F'"],
+  "oll-04": ["f (R U R' U') f' U F (R U R' U') F'"],
+  "oll-05": ["(r' U2' R U R' U r)"],
+  "oll-06": ["(r U2 R' U' R U' r')"],
+  "oll-07": ["(r U R' U R U2' r')"],
+  "oll-08": ["(r' U' R U' R' U2 r)", "y2 l' U' L U' L' U2 l"],
+  "oll-09": [
+    "(R U R' U') R' F (R2 U R' U') F'",
+    "(R' U' R) y r U' r' U r U r'"
+  ],
+  "oll-10": [
+    "(R U R' U) (R' F R F') (R U2' R')",
+    "(R U R') y (R' F R U') (R' F' R)"
+  ],
+  "oll-11": ["r' (R2 U R' U R U2 R') U M'"],
+  "oll-12": [
+    "M' (R' U' R U' R' U2 R) U' M",
+    "y F (R U R' U') F' U F (R U R' U') F'"
+  ],
+  "oll-13": [
+    "(r U' r') (U' r U r') y' (R' U R)",
+    "F U R U' R2' F' R U (R U' R')"
+  ],
+  "oll-14": ["(R' F R) (U R' F' R) (F U' F')"],
+  "oll-15": ["(r' U' r) (R' U' R U) (r' U r)"],
+  "oll-16": ["(r U r') (R U R' U') (r U' r')"],
+  "oll-17": ["(R U R' U) (R' F R F') U2' (R' F R F')"],
+  "oll-18": [
+    "y R U2' (R2' F R F') U2' M' (U R U' r')",
+    "(r U R' U R U2 r') (r' U' R U' R' U2 r)"
+  ],
+  "oll-19": ["M U (R U R' U') M' (R' F R F')"],
+  "oll-20": [
+    "M U (R U R' U') M2' (U R U' r')",
+    "(r U R' U') M2' (U R U' R') U' M'"
+  ],
+  "oll-21": [
+    "(R U2 R') (U' R U R') (U' R U' R')",
+    "y (R U R' U) (R U' R' U) (R U2' R')"
+  ],
+  "oll-22": ["R U2' R2' U' R2 U' R2' U2' R"],
+  "oll-23": ["R2 D (R' U2 R) D' (R' U2 R')", "y2 R2' D' (R U2 R') D (R U2 R)"],
+  "oll-24": ["(r U R' U') (r' F R F')", "y (R U R D) (R' U' R D') R2'"],
+  "oll-25": ["y F' (r U R' U') r' F R", "x (R' U R) D' (R' U' R) D x'"],
+  "oll-26": ["R U2 R' U' R U' R'", "y' R' U' R U' R' U2 R"],
+  "oll-27": ["R U R' U R U2' R'", "y' R' U2' R U R' U R"],
+  "oll-28": ["(r U R' U') M (U R U' R')"],
+  "oll-29": [
+    "y (R U R' U') (R U' R') (F' U' F) (R U R')",
+    "M U (R U R' U')(R' F R F') M'"
+  ],
+  "oll-30": [
+    "y' F U (R U2 R' U') (R U2 R' U') F'",
+    "y' (F R' F) (R2 U' R' U') (R U R') F2"
+  ],
+  "oll-31": ["(R' U' F) (U R U' R') F' R"],
+  "oll-32": ["R U B' (U' R' U) (R B R')", "S (R U R' U') (R' F R f')"],
+  "oll-33": ["(R U R' U') (R' F R F')"],
+  "oll-34": ["(R U R2' U') (R' F R U) R U' F'"],
+  "oll-35": ["(R U2') (R2' F R F') (R U2' R')"],
+  "oll-36": [
+    "(R' U' R U') (R' U R U) l U' R' U x",
+    "y2 (R U R' F') (R U R' U') (R' F R U') (R' F R F')"
+  ],
+  "oll-37": ["F (R U' R' U') (R U R' F')"],
+  "oll-38": ["(R U R' U) (R U' R' U') (R' F R F')"],
+  "oll-39": [
+    "(L F') (L' U' L U) F U' L'",
+    "F (R U R' U') F' (R' U' R U' R' U2 R)"
+  ],
+  "oll-40": ["(R' F) (R U R' U') F' U R"],
+  "oll-41": ["(R U R' U R U2' R') F (R U R' U') F'"],
+  "oll-42": [
+    "(R' U' R U' R' U2 R) F (R U R' U') F'",
+    "y (R' F R F') (R' F R F') (R U R' U') (R U R')"
+  ],
+  "oll-43": ["y R' U' F' U F R", "f' (L' U' L U) f"],
+  "oll-44": ["f (R U R' U') f'", "y2 F (U R U' R') F'"],
+  "oll-45": ["F (R U R' U') F'"],
+  "oll-46": ["R' U' (R' F R F') U R"],
+  "oll-47": [
+    "F' (L' U' L U) (L' U' L U) F",
+    "R' U' (R' F R F') (R' F R F') U R"
+  ],
+  "oll-48": ["F (R U R' U') (R U R' U') F'"],
+  "oll-49": ["r U' r2' U r2 U r2' U' r"],
+  "oll-50": [
+    "r' U r2 U' r2' U' r2 U r'",
+    "y' (R U2 R' U' R U' R') F (R U R' U') F'"
+  ],
+  "oll-51": ["f (R U R' U') (R U R' U') f'", "y2 F (U R U' R') (U R U' R') F'"],
+  "oll-52": [
+    "(R' U' R U' R' U) y' (R' U R) B",
+    "(R U R' U R U') y (R U' R') F'"
+  ],
+  "oll-53": [
+    "(r' U' R U') (R' U R U') R' U2 r",
+    "y r' U2' R (U R' U' R) (U R' U r)"
+  ],
+  "oll-54": [
+    "(r U R' U) (R U' R' U) R U2' r'",
+    "y' (r U2 R' U') (R U R' U') R U' r'"
+  ],
+  "oll-55": ["y (R' F R U) (R U' R2' F') R2 U' R' (U R U R')"],
+  "oll-56": ["r' U' r (U' R' U R) (U' R' U R) r' U r"],
+  "oll-57": ["(R U R' U') M' (U R U' r')"],
+  "pll-aa": [
+    "x (R' U R') D2 (R U' R') D2 R2 x'",
+    "y x' R2 D2 (R' U' R) D2 (R' U R') x"
+  ],
+  "pll-ab": [
+    "x R2' D2 (R U R') D2 (R U' R) x'",
+    "y x' (R U' R) D2 (R' U R) D2 R2' x"
+  ],
+  "pll-e": ["x' (R U' R' D) (R U R' D') (R U R' D) (R U' R' D') x"],
+  "pll-f": [
+    "(R' U' F')(R U R' U')(R' F R2 U')(R' U' R U)(R' U R)",
+    "y (R' U2 R' U') y (R' F' R2 U') (R' U R' F) R U' F"
+  ],
+  "pll-ga": [
+    "R2 U (R' U R' U') (R U' R2) D U' (R' U R D') [U]",
+    "R2 u (R' U R' U') R u' R2 y' (R' U R)"
+  ],
+  "pll-gb": [
+    "(F' U' F) (R2 u R' U) (R U' R u') R2'",
+    "y' R' U' y F (R2 u R' U) (R U' R u') R2'",
+    "y' D (R' U' R U) D' (R2 U R' U) (R U' R U') R2' [U']"
+  ],
+  "pll-gc": [
+    "R2 U' (R U' R U) (R' U R2 D') (U R U' R') D [U']",
+    "y2 R2' F2 (R U2' R U2') R' F (R U R' U') R' F R2"
+  ],
+  "pll-gd": [
+    "D' (R U R' U') D (R2 U' R U') (R' U R' U) R2 [U]",
+    "(R U R') y' (R2 u' R U') (R' U R' u) R2"
+  ],
+  "pll-h": ["(M2' U M2') U2 (M2' U M2')"],
+  "pll-ja": [
+    "(R' U L' U2) (R U' R' U2 R) L [U']",
+    "y' (L' U' L F) (L' U' L U) L F' L2' U L [U]"
+  ],
+  "pll-jb": ["(R U R' F') (R U R' U') R' F R2 U' R' [U']"],
+  "pll-na": [
+    "(R U R' U) (R U R' F') (R U R' U') (R' F R2 U') R' U2 (R U' R')",
+    "z (U R' D) (R2 U' R D') (U R' D) (R2 U' R D') [R'] z'"
+  ],
+  "pll-nb": [
+    "(R' U R U') (R' F' U' F) (R U R' F) R' F' (R U' R)",
+    "(R' U L' U2 R U' L) (R' U L' U2 R U' L) [U]"
+  ],
+  "pll-ra": [
+    "(R U' R' U') (R U R D) (R' U' R D') (R' U2 R') [U']",
+    "y' (L U2 L' U2) L F' (L' U' L U) L F L2' [U]",
+    "(R U R' F') (R U2' R' U2') (R' F R U) (R U2' R') [U']"
+  ],
+  "pll-rb": [
+    "(R' U2 R U2') R' F (R U R' U') R' F' R2 [U']",
+    "(R' U2 R' D') (R U' R' D) (R U R U') (R' U' R) [U']"
+  ],
+  "pll-t": ["(R U R' U') (R' F R2 U') R' U' (R U R' F')"],
+  "pll-ua": [
+    "(R U' R U) R U (R U' R' U') R2",
+    "y2 (R U R' U) (R' U' R2 U') R' U R' U R [U2]",
+    "y2 (R2 U' R' U') R U R U (R U' R)"
+  ],
+  "pll-ub": [
+    "R2 U (R U R' U') R' U' (R' U R')",
+    "y2 (R' U R' U') R' U' (R' U R U) R2'"
+  ],
+  "pll-v": ["(R' U R' U') y (R' F' R2 U') (R' U R' F) R F"],
+  "pll-y": ["F (R U' R' U') (R U R' F') (R U R' U') (R' F R F')"],
+  "pll-z": [
+    "(M2' U M2' U) (M' U2) (M2' U2 M') [U2]",
+    "y' M' U (M2' U M2') U (M' U2 M2) [U']"
+  ]
+}

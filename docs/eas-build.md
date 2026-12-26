@@ -14,7 +14,7 @@ The project is linked to [@esht/cube-io](https://expo.dev/accounts/esht/projects
 
 All profiles use Node 24.14.1. EAS selects its SDK-compatible iOS build image. Development profiles use `expo-dev-client`; after installing a development build, run `npx expo start --dev-client` to connect it to the local app source.
 
-App version `1.3.0` is explicit in `app.json`. EAS manages build numbers remotely and increments the native build number automatically for production builds.
+App version `2.0` is explicit in `app.json`. EAS manages build numbers remotely and increments the native build number automatically for production builds.
 
 Keep `expo-file-system` pinned to `58.0.11` while using `expo-modules-core` `58.0.26`. The precompiled iOS framework from `expo-file-system` `58.0.18` imports symbols absent from that core version, causing build 8 to terminate at launch. On macOS with Xcode installed, run `node --test tests/ios-linkage.cjs` to check the precompiled release and simulator frameworks. Test a cold launch of the native app before submitting it. Expo Go uses its own native frameworks.
 
@@ -22,7 +22,7 @@ Keep `expo-file-system` pinned to `58.0.11` while using `expo-modules-core` `58.
 
 Sign in with `npx eas-cli@28.5.0 login` if needed. Run `npm run eas:configure` to repeat the iOS configuration check. The first physical-device build asks for Apple Developer signing information and can generate or reuse certificates and provisioning profiles. Internal distribution also requires registering the test devices; use `npx eas-cli@28.5.0 device:create` before building a device preview. Simulator profiles do not require Apple signing credentials.
 
-The app keeps the same bundle identifier across profiles. Installing a device preview or development client can replace another installed Cube.io build.
+The app keeps the same bundle identifier across profiles. Installing a device preview or development client can replace another installed Cubing.io build.
 
 ## App Store Connect submission
 

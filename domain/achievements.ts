@@ -1,3 +1,4 @@
+import zbllCatalog from "../content/zbll.json";
 import { EventId, eventOf, trainer, events } from "./events";
 import {
   goalsFor,
@@ -31,6 +32,7 @@ export type AchievementBanner = {
 };
 const solveCounts = [100, 500, 1000, 2000, 5000, 10000];
 const learningCounts = { OLL: [1, 5, 20, 29, 50, 57], PLL: [1, 10, 21] };
+const zbllCounts = [1, 5, 10, 20, 50, 100, 150, 200, 250, 300, 350, 400, 450];
 
 const valueFor = (solves: Solve[], window: RecordWindow) =>
   window === 1
@@ -68,8 +70,7 @@ function sessionBests(solves: Solve[], previous?: Solve[]): Bests {
   return bests;
 }
 
-function learningMilestones(store: Store) {
-  const known = new Set(store.learned);
+function learningMilestones(store: Store, known: Set<string>) {
   const milestones: {
     key: string;
     text: string;
@@ -114,6 +115,39 @@ type Candidate = {
   event?: EventId;
   world?: boolean;
 };
+type Notice = Omit<Candidate, "priority">;
+
+function zbllLearningMilestones(known: Set<string>): Notice[] {
+  const completedGroups: Notice[] = [];
+  let total = 0;
+  for (const { family, groups } of zbllCatalog) {
+    for (const [index, { cases }] of groups.entries()) {
+      const learned = cases.filter((c) => known.has(c.id)).length;
+      total += learned;
+      if (learned === cases.length) {
+        const group = family + (index + 1);
+        completedGroups.push({
+          key: `global:zbll-group-${group}`,
+          text: `${group} ZBLLs learned`,
+        });
+      }
+    }
+  }
+  const milestones = zbllCounts
+    .filter((n) => total >= n)
+    .map((n) => ({
+      key: `global:learned-ZBLL-${n}`,
+      text: `Learned ${n} ZBLL`,
+    }));
+  milestones.push(...completedGroups);
+  if (total === 472)
+    milestones.push({
+      key: "global:learned-ZBLL-472",
+      text: "Great Job learning Full ZBLL!",
+    });
+  return milestones;
+}
+
 function evaluate(store: Store, previous?: Store, now = Date.now()) {
   const achievements = { ...store.achievements };
   // Rebuild current event awards so edits and removals retract invalid goals.
@@ -195,10 +229,17 @@ function evaluate(store: Store, previous?: Store, now = Date.now()) {
           event,
         });
   }
-  const learning = learningMilestones(store);
-  for (const milestone of learning)
+  const known = new Set(store.learned);
+  const learning = learningMilestones(store, known);
+  const zbllLearning = zbllLearningMilestones(known);
+  for (const milestone of [...learning, ...zbllLearning])
     achievements[milestone.key] = achievements[milestone.key] ?? now;
-  return { store: { ...store, achievements }, candidates, learning };
+  return {
+    store: { ...store, achievements },
+    candidates,
+    learning,
+    zbllLearning,
+  };
 }
 
 // Loading existing progress establishes a quiet baseline, never a notification burst.
@@ -278,9 +319,9 @@ export function achievementReducer(
   const store = result.store;
   const isNew = (key: string) => previous.achievements[key] === undefined;
   const newLearning = result.learning.filter((m) => isNew(m.key));
-  let candidates: Candidate[] = [];
+  let candidates: Notice[] = [];
   if (action.context?.learning === "setup") {
-    // Full-set acknowledgments are the only banners for initial/bulk knowledge entry.
+    // OLL and PLL presets celebrate full sets.
     candidates = newLearning.filter((m) => m.full);
   } else if (action.context?.learning === "learn") {
     candidates = newLearning
@@ -329,6 +370,8 @@ export function achievementReducer(
       .filter((m) => isNew(m.key))
       .sort((a, b) => b.priority - a.priority)
       .slice(0, 1);
+  if (action.context?.learning)
+    candidates.push(...result.zbllLearning.filter((m) => isNew(m.key)));
   const banners = state.banners.filter((b) =>
     b.keys.every((key) => store.achievements[key] !== undefined),
   );

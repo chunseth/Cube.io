@@ -1,7 +1,10 @@
 import { useResponsiveLayout } from "./responsive";
 import { useEffect, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { AlgorithmAnimation } from "./AlgorithmAnimation";
+import { AlgorithmPreview } from "./AlgorithmAnimation";
+import { ZbllBrowser, ZbllView } from "./ZbllBrowser";
+import { zbllCases, zbllSet } from "../domain/zbllTraining";
+import { KoFiLink } from "./KoFiLink";
 import {
   Platform,
   Linking,
@@ -11,6 +14,8 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { selectSolution } from "../domain/solutionOrder";
+import { SetupMoves, SolutionList } from "./SolutionList";
 import { Case, Store } from "../domain/models";
 import { UpdateStore } from "../domain/achievements";
 import { best, formatTime } from "../domain/statistics";
@@ -19,8 +24,9 @@ import { CaseImage, CubePreview } from "./CubePreview";
 import { Button, Sheet } from "./common";
 import { color, ui } from "./theme";
 export type AlgorithmViewState = {
+  zbll?: ZbllView;
   type: "OLL" | "PLL";
-  family: string;
+  families: "two-look" | string[];
   pbSort: "fastest" | "slowest" | null;
 };
 type Props = {
@@ -34,6 +40,17 @@ type Props = {
   onViewChange?: (view: AlgorithmViewState) => void;
   onCloseCase?: () => void;
 };
+function applyLearnedChanges(
+  ids: string[],
+  changes: Map<string, boolean> | null,
+) {
+  const learned = new Set(ids);
+  changes?.forEach((value, id) => {
+    if (value) learned.add(id);
+    else learned.delete(id);
+  });
+  return learned;
+}
 export function Algorithms({
   guided,
   store,
@@ -50,15 +67,19 @@ export function Algorithms({
     algorithm: string;
     type: "OLL" | "PLL";
   } | null>(null);
+  const [zbll, setZbll] = useState(initialView?.zbll);
+  const [showSupport, setShowSupport] = useState(false);
   const [type, setType] = useState<"OLL" | "PLL">(initialView?.type ?? "OLL"),
-    [family, setFamily] = useState(initialView?.family ?? "all"),
+    [families, setFamilies] = useState<AlgorithmViewState["families"]>(
+      initialView?.families ?? [],
+    ),
     [pbSort, setPbSort] = useState<"fastest" | "slowest" | null>(
       initialView?.pbSort ?? null,
     ),
     [sortPicker, setSortPicker] = useState(false),
     [settings, setSettings] = useState(false),
-    [bulk, setBulk] = useState(false),
-    [bulkLearned, setBulkLearned] = useState<string[]>([]);
+    [bulkChanges, setBulkChanges] = useState<Map<string, boolean> | null>(null);
+  const bulk = bulkChanges !== null;
   const [caseId, setCaseId] = useState<string | null>(initialCase?.id ?? null),
     [custom, setCustom] = useState("");
   const [editor, setEditor] = useState(false),
@@ -66,15 +87,29 @@ export function Algorithms({
     [error, setError] = useState("");
   const item = store.cases.find((c) => c.id === caseId);
   useEffect(() => {
-    onViewChange?.({ type, family, pbSort });
-  }, [type, family, pbSort, onViewChange]);
+    onViewChange?.({ type, families, pbSort, zbll });
+  }, [type, families, pbSort, zbll, onViewChange]);
   const executionPb = (caseId: string) =>
     best(
       store.attempts.filter(
         (attempt) => attempt.caseId === caseId && attempt.mode === "execution",
       ),
     );
-  const toggleLearned = (ids: string[]) =>
+  function toggleLearned(ids: string[]) {
+    if (bulk) {
+      setBulkChanges((draft) => {
+        if (!draft) return null;
+        const selected = applyLearnedChanges(store.learned, draft);
+        const value = !ids.every((id) => selected.has(id));
+        const next = new Map(draft);
+        for (const id of ids) {
+          if (value === store.learned.includes(id)) next.delete(id);
+          else next.set(id, value);
+        }
+        return next;
+      });
+      return;
+    }
     update(
       (s) => ({
         ...s,
@@ -84,6 +119,17 @@ export function Algorithms({
       }),
       { learning: "learn" },
     );
+  }
+  const setGroupLearned = (ids: string[], value: boolean) =>
+    update(
+      (s) => ({
+        ...s,
+        learned: value
+          ? [...new Set([...s.learned, ...ids])]
+          : s.learned.filter((id) => !ids.includes(id)),
+      }),
+      { learning: "setup" },
+    );
   const openEditor = () => {
     setJson(JSON.stringify({ version: 1, cases: store.cases }, null, 2));
     setError("");
@@ -92,7 +138,8 @@ export function Algorithms({
   const casesForType = store.cases.filter((c) => c.type === type);
   const twoLookIds = casesForType.filter((c) => c.twoLook).map((c) => c.id);
   const showPreset =
-    family === "two-look" &&
+    !zbll &&
+    families === "two-look" &&
     !bulk &&
     !store.preferences.twoLookPrompted?.includes(type) &&
     twoLookIds.some((id) => !store.learned.includes(id));
@@ -118,14 +165,25 @@ export function Algorithms({
   const categoryKey = (value: string) => value;
   const familyLabel = (value: string) =>
     type === "OLL" ? value.replace(/\s*shapes?\b/gi, "").trim() : value;
-  const visible = casesForType.filter(
-    (c) =>
-      family === "all" ||
-      (family === "two-look"
-        ? c.twoLook
-        : type === "OLL"
-          ? c.family === family
-          : c.name.startsWith(family)),
+  function isSelected(name: string) {
+    if (families === "two-look") return name === "two-look";
+    return name === "all" ? !families.length : families.includes(name);
+  }
+  function toggleFamily(name: string) {
+    setFamilies((current) => {
+      if (name === "all") return [];
+      if (name === "two-look") return current === "two-look" ? [] : "two-look";
+      if (current === "two-look") return [name];
+      return current.includes(name)
+        ? current.filter((value) => value !== name)
+        : [...current, name];
+    });
+  }
+  const visible = casesForType.filter((c) =>
+    families === "two-look"
+      ? c.twoLook
+      : !families.length ||
+        families.includes(type === "OLL" ? c.family : c.name[0]),
   );
   const groups =
     type === "OLL"
@@ -156,9 +214,38 @@ export function Algorithms({
             : c.name.startsWith(categoryKey(group)),
         ),
       }));
+  useEffect(() => {
+    if (!zbll || store.preferences.zbllSupportSeen) return;
+    setShowSupport(true);
+    update((s) => ({
+      ...s,
+      preferences: { ...s.preferences, zbllSupportSeen: true },
+    }));
+  }, [zbll, store.preferences.zbllSupportSeen, update]);
+  function openTrainerSet(next: "OLL" | "PLL") {
+    setZbll(undefined);
+    setType(next);
+    setFamilies([]);
+    setPbSort(null);
+  }
+  const learned = applyLearnedChanges(store.learned, bulkChanges);
+  const zbllScope =
+    zbll &&
+    zbllSet(
+      zbll.group === undefined
+        ? zbll.family
+        : `${zbll.family}${zbll.group + 1}`,
+    );
+  const tabStyle = {
+    flex: 1,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+    paddingHorizontal: 4,
+  };
   return (
     <View style={{ flex: 1 }}>
       <ScrollView
+        key={zbll ? `zbll-${zbll.family}-${zbll.group}` : type}
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={[
@@ -169,43 +256,75 @@ export function Algorithms({
       >
         <View style={ui.between}>
           <Text style={ui.title}>Algorithms</Text>
+          {!bulk && (
+            <Pressable
+              accessibilityRole="button"
+              disabled={guided}
+              onPress={() => setSettings(true)}
+              style={ui.chip}
+              accessibilityLabel="Learning settings"
+            >
+              <Ionicons
+                name="settings-outline"
+                size={21}
+                color={color.accent}
+              />
+            </Pressable>
+          )}
         </View>
         <View style={[ui.row, { alignItems: "stretch", marginTop: 20 }]}>
           {(["OLL", "PLL"] as const).map((t) => (
             <Pressable
               key={t}
-              onPress={() => {
-                setType(t);
-                setFamily("all");
-                setPbSort(null);
-              }}
-              style={[
-                ui.chip,
-                { flex: 1, alignItems: "center" },
-                type === t && ui.selected,
-              ]}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: !zbll && type === t }}
+              onPress={() => openTrainerSet(t)}
+              style={[ui.chip, tabStyle, !zbll && type === t && ui.selected]}
             >
               <Text style={ui.text}>
                 {t} ·{" "}
                 {
-                  store.learned.filter((id) =>
-                    store.cases.some((c) => c.id === id && c.type === t),
-                  ).length
+                  store.cases.filter((c) => c.type === t && learned.has(c.id))
+                    .length
                 }
                 /{t === "OLL" ? 57 : 21}
               </Text>
             </Pressable>
           ))}
-          <Pressable
-            disabled={guided}
-            onPress={() => setSettings(true)}
-            style={ui.chip}
-            accessibilityLabel="Learning settings"
-          >
-            <Ionicons name="settings-outline" size={21} color={color.accent} />
-          </Pressable>
+          {!guided && (
+            <Pressable
+              accessibilityRole="tab"
+              accessibilityState={{ selected: !!zbll }}
+              onPress={() => setZbll({})}
+              style={[ui.chip, tabStyle, zbll && ui.selected]}
+            >
+              <Text
+                style={[
+                  ui.text,
+                  {
+                    fontSize: layout.width < 410 ? 12 : 14,
+                    textAlign: "center",
+                  },
+                ]}
+              >
+                ZBLL · {zbllCases.filter((c) => learned.has(c.id)).length}/
+                {zbllCases.length}
+              </Text>
+            </Pressable>
+          )}
         </View>
-        {!guided && (
+        {zbll && (
+          <ZbllBrowser
+            view={zbll}
+            onChange={setZbll}
+            toggleLearned={toggleLearned}
+            bulk={bulk}
+            learned={learned}
+            store={store}
+            update={update}
+          />
+        )}
+        {!guided && !zbll && (
           <View style={[ui.row, { marginTop: 12, flexWrap: "nowrap" }]}>
             <Pressable
               accessibilityRole="button"
@@ -215,11 +334,13 @@ export function Algorithms({
             >
               <Ionicons name="options-outline" size={20} color={color.accent} />
               <Text numberOfLines={1} style={[ui.text, { flex: 1 }]}>
-                {family === "all"
-                  ? "All " + type
-                  : family === "two-look"
-                    ? "2-look " + type
-                    : familyLabel(family)}
+                {families === "two-look"
+                  ? "2-look " + type
+                  : !families.length
+                    ? "All " + type
+                    : families.length === 1
+                      ? familyLabel(families[0])
+                      : `${families.length} families`}
                 {pbSort
                   ? " · " +
                     (pbSort === "fastest" ? "Fastest first" : "Slowest first")
@@ -229,19 +350,23 @@ export function Algorithms({
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ selected: family === "two-look" }}
+              accessibilityLabel={`2-look ${type}`}
+              accessibilityHint={
+                families === "two-look"
+                  ? `Shows all ${type} cases`
+                  : `Shows only 2-look ${type} cases`
+              }
+              accessibilityState={{ selected: families === "two-look" }}
               style={[
                 ui.chip,
                 { justifyContent: "center" },
-                family === "two-look" && ui.selected,
+                families === "two-look" && ui.selected,
               ]}
               onPress={() =>
-                setFamily(family === "two-look" ? "all" : "two-look")
+                setFamilies(families === "two-look" ? [] : "two-look")
               }
             >
-              <Text style={ui.text}>
-                {family === "two-look" ? "Show all" : "2-look"}
-              </Text>
+              <Text style={ui.text}>2-look</Text>
             </Pressable>
           </View>
         )}
@@ -266,18 +391,20 @@ export function Algorithms({
             closeLabel="Done"
             onClose={() => setSortPicker(false)}
           >
-            <Text style={[ui.text, { marginBottom: 10 }]}>Cases</Text>
+            <Text style={[ui.text, { marginBottom: 10 }]}>
+              Select one or more families
+            </Text>
             <View style={ui.grid}>
               {["all", "two-look", ...allFamilies].map((name) => (
                 <Pressable
                   key={name}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: family === name }}
-                  onPress={() => setFamily(name)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: isSelected(name) }}
+                  onPress={() => toggleFamily(name)}
                   style={[
                     ui.chip,
                     { justifyContent: "center" },
-                    family === name && ui.selected,
+                    isSelected(name) && ui.selected,
                   ]}
                 >
                   <Text style={ui.text}>
@@ -318,111 +445,96 @@ export function Algorithms({
             </View>
           </Sheet>
         )}
-        {caseGroups.map((group) => (
-          <View key={group.title} style={{ marginTop: 18 }}>
-            <Text style={[ui.label, { fontSize: 15, marginBottom: 8 }]}>
-              {group.title}
-            </Text>
-            <View style={ui.grid}>
-              {group.cases.map((c) => (
-                <Pressable
-                  key={c.id}
-                  accessibilityRole="button"
-                  onPress={() =>
-                    bulk
-                      ? setBulkLearned((ids) =>
-                          ids.includes(c.id)
-                            ? ids.filter((id) => id !== c.id)
-                            : [...ids, c.id],
-                        )
-                      : guided
-                        ? toggleLearned([c.id])
-                        : setCaseId(c.id)
-                  }
-                  style={[
-                    ui.card,
-                    {
-                      width: layout.cardWidth,
-                      alignItems: "center",
-                      padding: c.type === "OLL" ? 12 : 16,
-                      marginBottom: c.type === "OLL" ? 4 : 14,
-                    },
-                    (bulk
-                      ? bulkLearned.includes(c.id)
-                      : store.learned.includes(c.id)) && {
-                      borderColor: color.green,
-                    },
-                  ]}
-                >
-                  <CaseImage
-                    setup={c.setup}
-                    oll={c.type === "OLL"}
-                    imageId={c.imageId}
-                    size={Math.min(104, layout.cardWidth - 34)}
-                  />
+        {!zbll &&
+          caseGroups.map((group) => (
+            <View key={group.title} style={{ marginTop: 18 }}>
+              <Text style={[ui.label, { fontSize: 15, marginBottom: 8 }]}>
+                {group.title}
+              </Text>
+              <View style={ui.grid}>
+                {group.cases.map((c) => (
                   <Pressable
-                    accessibilityRole="checkbox"
-                    accessibilityLabel={`Mark ${c.name} as learned`}
-                    accessibilityState={{
-                      checked: bulk
-                        ? bulkLearned.includes(c.id)
-                        : store.learned.includes(c.id),
-                    }}
+                    key={c.id}
+                    accessibilityRole="button"
                     onPress={() =>
-                      bulk
-                        ? setBulkLearned((ids) =>
-                            ids.includes(c.id)
-                              ? ids.filter((id) => id !== c.id)
-                              : [...ids, c.id],
-                          )
-                        : toggleLearned([c.id])
+                      bulk || guided ? toggleLearned([c.id]) : setCaseId(c.id)
                     }
-                    hitSlop={8}
-                    style={{ position: "absolute", top: 8, right: 8 }}
+                    style={[
+                      ui.card,
+                      {
+                        width: layout.cardWidth,
+                        alignItems: "center",
+                        padding: c.type === "OLL" ? 12 : 16,
+                        marginBottom: c.type === "OLL" ? 4 : 14,
+                      },
+                      learned.has(c.id) && {
+                        borderColor: color.green,
+                      },
+                    ]}
                   >
-                    <Ionicons
-                      name={
-                        (
-                          bulk
-                            ? bulkLearned.includes(c.id)
-                            : store.learned.includes(c.id)
-                        )
-                          ? "checkmark-circle"
-                          : "ellipse-outline"
-                      }
-                      size={23}
-                      color={
-                        (
-                          bulk
-                            ? bulkLearned.includes(c.id)
-                            : store.learned.includes(c.id)
-                        )
-                          ? color.green
-                          : guided
-                            ? color.accent
-                            : color.muted
-                      }
+                    <CaseImage
+                      setup={c.setup}
+                      oll={c.type === "OLL"}
+                      imageId={c.imageId}
+                      size={Math.min(104, layout.cardWidth - 34)}
                     />
+                    <Pressable
+                      accessibilityRole="checkbox"
+                      accessibilityLabel={`Mark ${c.name} as learned`}
+                      accessibilityState={{
+                        checked: learned.has(c.id),
+                      }}
+                      onPress={() => toggleLearned([c.id])}
+                      hitSlop={8}
+                      style={{ position: "absolute", top: 8, right: 8 }}
+                    >
+                      <Ionicons
+                        name={
+                          learned.has(c.id)
+                            ? "checkmark-circle"
+                            : "ellipse-outline"
+                        }
+                        size={23}
+                        color={
+                          learned.has(c.id)
+                            ? color.green
+                            : guided
+                              ? color.accent
+                              : color.muted
+                        }
+                      />
+                    </Pressable>
+                    <Text
+                      style={[ui.text, { marginTop: 14, fontWeight: "600" }]}
+                    >
+                      {c.name}
+                      {learned.has(c.id) ? " ✓" : ""}
+                    </Text>
+                    <Text style={[ui.badge, { marginTop: 4 }]}>
+                      PB {formatTime(executionPb(c.id))}
+                    </Text>
                   </Pressable>
-                  <Text style={[ui.text, { marginTop: 14, fontWeight: "600" }]}>
-                    {c.name}
-                    {(
-                      bulk
-                        ? bulkLearned.includes(c.id)
-                        : store.learned.includes(c.id)
-                    )
-                      ? " ✓"
-                      : ""}
-                  </Text>
-                  <Text style={[ui.badge, { marginTop: 4 }]}>
-                    PB {formatTime(executionPb(c.id))}
-                  </Text>
-                </Pressable>
-              ))}
+                ))}
+              </View>
             </View>
-          </View>
-        ))}
+          ))}
       </ScrollView>
+      {showSupport && (
+        <Sheet
+          title="Support Cubing.io"
+          closeLabel="Not now"
+          onClose={() => setShowSupport(false)}
+        >
+          <Text style={[ui.subtitle, { marginBottom: 18 }]}>
+            If the ZBLL library helps you learn a new case, you can buy me a
+            coffee on Ko-fi. Thanks for using Cubing.io!
+          </Text>
+          <KoFiLink onOpen={() => setShowSupport(false)} />
+          <Text style={[ui.subtitle, { marginTop: 12, fontSize: 13 }]}>
+            You can also find this link in Timer settings.
+          </Text>
+        </Sheet>
+      )}
       {bulk && (
         <View
           style={{
@@ -444,21 +556,16 @@ export function Algorithms({
                   update(
                     (s) => ({
                       ...s,
-                      learned: [
-                        ...s.learned.filter(
-                          (id) => !casesForType.some((c) => c.id === id),
-                        ),
-                        ...bulkLearned,
-                      ],
+                      learned: [...applyLearnedChanges(s.learned, bulkChanges)],
                     }),
                     { learning: "setup" },
                   );
-                  setBulk(false);
+                  setBulkChanges(null);
                 }}
               />
             </View>
             <View style={{ flex: 1 }}>
-              <Button title="Cancel" onPress={() => setBulk(false)} />
+              <Button title="Cancel" onPress={() => setBulkChanges(null)} />
             </View>
           </View>
         </View>
@@ -468,54 +575,12 @@ export function Algorithms({
           title={item.name}
           overlay={
             preview && (
-              <View
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  justifyContent: "center",
-                  alignItems: "center",
-                  backgroundColor: "#00000088",
-                  padding: 20,
-                }}
-              >
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Close algorithm preview"
-                  onPress={() => setPreview(null)}
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                  }}
-                />
-                <View
-                  onStartShouldSetResponder={() => true}
-                  style={{
-                    width: "100%",
-                    maxWidth: 420,
-                    borderRadius: 24,
-                    padding: 20,
-                    backgroundColor: color.surface,
-                    borderWidth: 1,
-                    borderColor: color.line,
-                    elevation: 12,
-                    boxShadow: "0 12px 40px #00000066",
-                  }}
-                >
-                  <Text style={[ui.label, { textAlign: "center" }]}>
-                    {item.name} · Algorithm preview
-                  </Text>
-                  <AlgorithmAnimation
-                    algorithm={preview.algorithm}
-                    type={preview.type}
-                  />
-                </View>
-              </View>
+              <AlgorithmPreview
+                title={item.name}
+                algorithm={preview.algorithm}
+                type={preview.type}
+                onClose={() => setPreview(null)}
+              />
             )
           }
           onClose={() => {
@@ -652,56 +717,12 @@ export function Algorithms({
               </Text>
             </View>
           </View>
-          <Text style={[ui.label, { marginTop: 32 }]}>
-            YOUR ALGORITHMS · SELECT ANY YOU USE
-          </Text>
-          <Text style={[ui.label, { fontSize: 14, marginBottom: 12 }]}>
-            HOLD AN ALGORITHM TO WATCH ITS MOVES
-          </Text>
-          {[...item.algorithms, ...(store.custom[item.id] ?? [])].map(
-            (a, i) => (
-              <Pressable
-                key={`${a}-${i}`}
-                accessibilityRole="button"
-                accessibilityLabel={`${a}. Tap to select, hold to animate.`}
-                delayLongPress={350}
-                onLongPress={() =>
-                  setPreview({ algorithm: a, type: item.type })
-                }
-                onPress={() =>
-                  update((s) => ({
-                    ...s,
-                    selected: {
-                      ...s.selected,
-                      [item.id]: (s.selected[item.id] ?? []).includes(a)
-                        ? (s.selected[item.id] ?? []).filter((x) => x !== a)
-                        : [...(s.selected[item.id] ?? []), a],
-                    },
-                  }))
-                }
-                style={[
-                  ui.card,
-                  (store.selected[item.id] ?? []).includes(a) && ui.selected,
-                ]}
-              >
-                <Text style={[ui.text, { lineHeight: 24 }]}>
-                  {a}
-                  {(store.selected[item.id] ?? []).includes(a) ? " ✓" : ""}
-                </Text>
-                <Text style={[ui.subtitle, { fontSize: 11, marginTop: 6 }]}>
-                  {[
-                    ...new Set(
-                      item.algorithmSources
-                        ?.filter((s) => s.moves === a)
-                        .map((s) =>
-                          s.source === "jperm" ? "J Perm" : "SpeedCubeDB",
-                        ) ?? [],
-                    ),
-                  ].join(" · ") || "Your algorithm"}
-                </Text>
-              </Pressable>
-            ),
-          )}
+          <SolutionList
+            item={item}
+            store={store}
+            update={update}
+            play={(algorithm) => setPreview({ algorithm, type: item.type })}
+          />
           {!item.algorithms.length && (
             <Text style={ui.subtitle}>No built-in algorithms entered yet.</Text>
           )}
@@ -717,20 +738,11 @@ export function Algorithms({
             title="Add algorithm"
             disabled={!custom.trim()}
             onPress={() => {
-              update((s) => ({
-                ...s,
-                custom: {
-                  ...s.custom,
-                  [item.id]: [...(s.custom[item.id] ?? []), custom.trim()],
-                },
-                selected: {
-                  ...s.selected,
-                  [item.id]: [...(s.selected[item.id] ?? []), custom.trim()],
-                },
-              }));
+              update((s) => selectSolution(s, item, custom.trim(), true));
               setCustom("");
             }}
           />
+          <SetupMoves moves={item.setup} />
           {!!item.sources?.length && (
             <View style={{ gap: 10, marginTop: 20 }}>
               <Text style={ui.label}>REFERENCES</Text>
@@ -760,79 +772,71 @@ export function Algorithms({
       )}
       {settings && (
         <LearningSettings
-          type={type}
-          cases={casesForType}
+          title={zbllScope?.name ?? type}
+          ids={(zbllScope?.cases ?? casesForType).map((c) => c.id)}
+          twoLook={zbll ? undefined : twoLookIds}
           learned={store.learned}
           onClose={() => setSettings(false)}
           onBulk={() => {
-            setBulkLearned(
-              casesForType
-                .filter((c) => store.learned.includes(c.id))
-                .map((c) => c.id),
-            );
+            setBulkChanges(new Map());
             setSettings(false);
-            setBulk(true);
           }}
-          update={update}
+          setGroupLearned={setGroupLearned}
         />
       )}
     </View>
   );
 }
 function LearningSettings({
-  type,
-  cases,
+  title,
+  ids,
+  twoLook,
   learned,
-  update,
+  setGroupLearned,
   onClose,
   onBulk,
 }: {
-  type: "OLL" | "PLL";
-  cases: Case[];
+  title: string;
+  ids: string[];
+  twoLook?: string[];
   learned: string[];
-  update: Props["update"];
+  setGroupLearned: (ids: string[], value: boolean) => void;
   onClose: () => void;
   onBulk: () => void;
 }) {
   const [error, setError] = useState("");
-  const twoLook = cases.filter((c) => c.twoLook).map((c) => c.id);
-  const allIds = cases.map((c) => c.id);
-  const allLearned = allIds.every((id) => learned.includes(id));
-  const twoLookLearned = twoLook.every((id) => learned.includes(id));
-  const setGroup = (ids: string[], value: boolean) =>
-    update(
-      (s) => ({
-        ...s,
-        learned: value
-          ? [...new Set([...s.learned, ...ids])]
-          : s.learned.filter((id) => !ids.includes(id)),
-      }),
-      { learning: "setup" },
-    );
+  const allLearned = ids.every((id) => learned.includes(id));
+  const twoLookLearned = twoLook?.every((id) => learned.includes(id));
   return (
-    <Sheet title={`${type} learning settings`} onClose={onClose}>
+    <Sheet title={`${title} learning settings`} onClose={onClose}>
       <Text style={[ui.subtitle, { marginBottom: 18 }]}>
         Choose a preset or fine-tune the cases you want to retain in your
         practice list.
       </Text>
-      <Button
-        title={twoLookLearned ? "Mark 2-look unlearned" : "Mark 2-look learned"}
-        onPress={() => {
-          if (allLearned && twoLookLearned) {
-            setError(
-              "Mark all cases unlearned first; a complete set cannot have 2-look removed on its own.",
-            );
-            return;
-          }
-          setGroup(twoLook, !twoLookLearned);
-          setError("");
-        }}
-      />
-      <View style={{ height: 12 }} />
+      {twoLook && (
+        <>
+          <Button
+            title={
+              twoLookLearned ? "Mark 2-look unlearned" : "Mark 2-look learned"
+            }
+            onPress={() => {
+              if (allLearned && twoLookLearned) {
+                setError(
+                  "Mark all cases unlearned first; a complete set cannot have 2-look removed on its own.",
+                );
+                return;
+              }
+              setGroupLearned(twoLook, !twoLookLearned);
+              setError("");
+            }}
+          />
+          <View style={{ height: 12 }} />
+        </>
+      )}
       <Button
         title={allLearned ? "Mark all unlearned" : "Mark all learned"}
         onPress={() => {
-          setGroup(allIds, !allLearned);
+          setGroupLearned(ids, !allLearned);
           setError("");
         }}
       />
@@ -1029,7 +1033,7 @@ function ContentEditor({
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement("a");
                   a.href = url;
-                  a.download = "cubeio-content.json";
+                  a.download = "cubingio-content.json";
                   a.click();
                   URL.revokeObjectURL(url);
                 }}

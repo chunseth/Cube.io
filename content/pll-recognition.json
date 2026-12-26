@@ -6,145 +6,10 @@
       "views": [
         {
           "auf": "",
-          "setup": "x R2 D2 R U R' D2 R U' R x'",
-          "visiblePattern": "002310",
-          "features": {
-            "colors": "FFBLRF",
-            "pattern": "002310",
-            "equalityPattern": "001230",
-            "directedRelations": [
-              0,
-              2,
-              3,
-              1,
-              0,
-              2,
-              3,
-              1,
-              0,
-              1,
-              3,
-              2,
-              2,
-              1,
-              3
-            ],
-            "sameColorPairs": [
-              true,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false
-            ],
-            "oppositeColorPairs": [
-              false,
-              true,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              false,
-              false,
-              true,
-              true,
-              false,
-              false
-            ],
-            "headlights": [
-              false,
-              false
-            ],
-            "bars": [
-              false,
-              false
-            ],
-            "blocks": [
-              true,
-              false,
-              false,
-              false
-            ],
-            "description": "F: left two-sticker block; R: three different colors"
-          },
-          "answerIds": [
-            "pll-aa",
-            "pll-gd",
-            "pll-ja",
-            "pll-t"
-          ],
-          "distractors": [
-            {
-              "caseId": "pll-gd",
-              "matchedAuf": "U",
-              "knownConfusion": true,
-              "score": 23,
-              "equalPairDifferences": 1,
-              "oppositePairDifferences": 4,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 0,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "002320",
-              "matchedDescription": "F: left two-sticker block; R: three different colors",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 4 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-ja",
-              "matchedAuf": "U2",
-              "knownConfusion": false,
-              "score": 26,
-              "equalPairDifferences": 1,
-              "oppositePairDifferences": 1,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "002330",
-              "matchedDescription": "F: left two-sticker block; R: left two-sticker block",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 1 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-t",
-              "matchedAuf": "",
-              "knownConfusion": false,
-              "score": 30,
-              "equalPairDifferences": 0,
-              "oppositePairDifferences": 8,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 0,
-              "colorDifferences": 3,
-              "relationDifferences": 11,
-              "matchedPattern": "001230",
-              "matchedDescription": "F: left two-sticker block; R: three different colors",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 8 opposite-color-pair differences."
-            }
-          ]
-        },
-        {
-          "auf": "U",
-          "setup": "x R2 D2 R U R' D2 R U' R x' U",
+          "setup": "x R D' R U2 R' D R U2 R2 x'",
           "visiblePattern": "021232",
           "features": {
-            "colors": "LRFRBR",
+            "colors": "BFLFRF",
             "pattern": "021232",
             "equalityPattern": "012131",
             "directedRelations": [
@@ -257,7 +122,7 @@
             },
             {
               "caseId": "pll-ua",
-              "matchedAuf": "U",
+              "matchedAuf": "U'",
               "knownConfusion": false,
               "score": 39,
               "equalPairDifferences": 1,
@@ -275,11 +140,11 @@
           ]
         },
         {
-          "auf": "U2",
-          "setup": "x R2 D2 R U R' D2 R U' R x' U2",
+          "auf": "U",
+          "setup": "x R D' R U2 R' D R U2 R2 x' U",
           "visiblePattern": "010122",
           "features": {
-            "colors": "RBRBLL",
+            "colors": "FRFRBB",
             "pattern": "010122",
             "equalityPattern": "010122",
             "directedRelations": [
@@ -410,11 +275,11 @@
           ]
         },
         {
-          "auf": "U'",
-          "setup": "x R2 D2 R U R' D2 R U' R x' U'",
+          "auf": "U2",
+          "setup": "x R D' R U2 R' D R U2 R2 x' U2",
           "visiblePattern": "011220",
           "features": {
-            "colors": "BLLFFB",
+            "colors": "RBBLLR",
             "pattern": "011220",
             "equalityPattern": "011220",
             "directedRelations": [
@@ -510,7 +375,7 @@
             },
             {
               "caseId": "pll-v",
-              "matchedAuf": "U'",
+              "matchedAuf": "U2",
               "knownConfusion": false,
               "score": 27,
               "equalPairDifferences": 1,
@@ -527,7 +392,7 @@
             },
             {
               "caseId": "pll-ab",
-              "matchedAuf": "U'",
+              "matchedAuf": "U2",
               "knownConfusion": false,
               "score": 28,
               "equalPairDifferences": 0,
@@ -543,74 +408,69 @@
               "reason": "Nearest measured visible configuration. F: right two-sticker block; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 8 opposite-color-pair differences."
             }
           ]
-        }
-      ]
-    },
-    {
-      "caseId": "pll-ab",
-      "views": [
+        },
         {
-          "auf": "",
-          "setup": "x R' U R' D2 R U' R' D2 R2 x'",
-          "visiblePattern": "001212",
+          "auf": "U'",
+          "setup": "x R D' R U2 R' D R U2 R2 x' U'",
+          "visiblePattern": "002310",
           "features": {
-            "colors": "FFRBRB",
-            "pattern": "001212",
-            "equalityPattern": "001212",
+            "colors": "LLRBFL",
+            "pattern": "002310",
+            "equalityPattern": "001230",
             "directedRelations": [
               0,
-              1,
               2,
+              3,
               1,
+              0,
               2,
-              1,
-              2,
-              1,
-              2,
+              3,
               1,
               0,
               1,
               3,
-              0,
-              1
+              2,
+              2,
+              1,
+              3
             ],
             "sameColorPairs": [
               true,
               false,
               false,
               false,
-              false,
-              false,
-              false,
+              true,
               false,
               false,
               false,
               true,
               false,
               false,
-              true,
+              false,
+              false,
+              false,
               false
             ],
             "oppositeColorPairs": [
               false,
-              false,
               true,
               false,
-              true,
               false,
-              true,
               false,
               true,
               false,
               false,
               false,
               false,
+              false,
+              true,
+              true,
               false,
               false
             ],
             "headlights": [
               false,
-              true
+              false
             ],
             "bars": [
               false,
@@ -622,74 +482,79 @@
               false,
               false
             ],
-            "description": "F: left two-sticker block; R: headlights with adjacent-color edge"
+            "description": "F: left two-sticker block; R: three different colors"
           },
           "answerIds": [
-            "pll-ab",
-            "pll-gc",
-            "pll-ga",
-            "pll-ra"
+            "pll-aa",
+            "pll-gd",
+            "pll-ja",
+            "pll-t"
           ],
           "distractors": [
             {
-              "caseId": "pll-gc",
-              "matchedAuf": "U2",
-              "knownConfusion": false,
-              "score": 17,
+              "caseId": "pll-gd",
+              "matchedAuf": "U",
+              "knownConfusion": true,
+              "score": 23,
               "equalPairDifferences": 1,
-              "oppositePairDifferences": 1,
+              "oppositePairDifferences": 4,
               "headlightDifferences": 0,
               "barDifferences": 0,
               "blockDifferences": 0,
               "colorDifferences": 1,
               "relationDifferences": 5,
-              "matchedPattern": "001232",
-              "matchedDescription": "F: left two-sticker block; R: headlights with adjacent-color edge",
+              "matchedPattern": "002320",
+              "matchedDescription": "F: left two-sticker block; R: three different colors",
               "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: headlights with adjacent-color edge. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 1 opposite-color-pair differences."
+              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 4 opposite-color-pair differences."
             },
             {
-              "caseId": "pll-ga",
-              "matchedAuf": "U2",
-              "knownConfusion": true,
-              "score": 32,
-              "equalPairDifferences": 1,
-              "oppositePairDifferences": 4,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "031212",
-              "matchedDescription": "F: three different colors; R: headlights with adjacent-color edge",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: three different colors; R: headlights with adjacent-color edge. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 4 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-ra",
-              "matchedAuf": "U2",
+              "caseId": "pll-ja",
+              "matchedAuf": "U",
               "knownConfusion": false,
-              "score": 48,
-              "equalPairDifferences": 3,
-              "oppositePairDifferences": 3,
+              "score": 26,
+              "equalPairDifferences": 1,
+              "oppositePairDifferences": 1,
               "headlightDifferences": 0,
               "barDifferences": 0,
               "blockDifferences": 1,
               "colorDifferences": 1,
               "relationDifferences": 5,
-              "matchedPattern": "021212",
-              "matchedDescription": "F: three different colors; R: headlights with adjacent-color edge",
+              "matchedPattern": "002330",
+              "matchedDescription": "F: left two-sticker block; R: left two-sticker block",
               "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: three different colors; R: headlights with adjacent-color edge. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
+              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 1 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-t",
+              "matchedAuf": "",
+              "knownConfusion": false,
+              "score": 30,
+              "equalPairDifferences": 0,
+              "oppositePairDifferences": 8,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 0,
+              "colorDifferences": 3,
+              "relationDifferences": 11,
+              "matchedPattern": "001230",
+              "matchedDescription": "F: left two-sticker block; R: three different colors",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 8 opposite-color-pair differences."
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "caseId": "pll-ab",
+      "views": [
         {
-          "auf": "U",
-          "setup": "x R' U R' D2 R U' R' D2 R2 x' U",
+          "auf": "",
+          "setup": "x R2 U2 R' D' R U2 R' D R' x'",
           "visiblePattern": "030102",
           "features": {
-            "colors": "BRBLBF",
+            "colors": "RFRBRL",
             "pattern": "030102",
             "equalityPattern": "010203",
             "directedRelations": [
@@ -820,11 +685,11 @@
           ]
         },
         {
-          "auf": "U2",
-          "setup": "x R' U R' D2 R U' R' D2 R2 x' U2",
+          "auf": "U",
+          "setup": "x R2 U2 R' D' R U2 R' D R' x' U",
           "visiblePattern": "031200",
           "features": {
-            "colors": "LBFRLL",
+            "colors": "BRLFBB",
             "pattern": "031200",
             "equalityPattern": "012300",
             "directedRelations": [
@@ -955,11 +820,11 @@
           ]
         },
         {
-          "auf": "U'",
-          "setup": "x R' U R' D2 R U' R' D2 R2 x' U'",
+          "auf": "U2",
+          "setup": "x R2 U2 R' D' R U2 R' D R' x' U2",
           "visiblePattern": "022330",
           "features": {
-            "colors": "RLLFFR",
+            "colors": "FBBLLF",
             "pattern": "022330",
             "equalityPattern": "011220",
             "directedRelations": [
@@ -1038,7 +903,7 @@
           "distractors": [
             {
               "caseId": "pll-v",
-              "matchedAuf": "U'",
+              "matchedAuf": "U2",
               "knownConfusion": false,
               "score": 23,
               "equalPairDifferences": 1,
@@ -1088,6 +953,141 @@
               "reason": "Known confusion family with close visible geometry. F: right two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 8 opposite-color-pair differences."
             }
           ]
+        },
+        {
+          "auf": "U'",
+          "setup": "x R2 U2 R' D' R U2 R' D R' x' U'",
+          "visiblePattern": "001212",
+          "features": {
+            "colors": "LLFRFR",
+            "pattern": "001212",
+            "equalityPattern": "001212",
+            "directedRelations": [
+              0,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              0,
+              1,
+              3,
+              0,
+              1
+            ],
+            "sameColorPairs": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true,
+              false
+            ],
+            "oppositeColorPairs": [
+              false,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "headlights": [
+              false,
+              true
+            ],
+            "bars": [
+              false,
+              false
+            ],
+            "blocks": [
+              true,
+              false,
+              false,
+              false
+            ],
+            "description": "F: left two-sticker block; R: headlights with adjacent-color edge"
+          },
+          "answerIds": [
+            "pll-ab",
+            "pll-gc",
+            "pll-ga",
+            "pll-ra"
+          ],
+          "distractors": [
+            {
+              "caseId": "pll-gc",
+              "matchedAuf": "U2",
+              "knownConfusion": false,
+              "score": 17,
+              "equalPairDifferences": 1,
+              "oppositePairDifferences": 1,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 0,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "001232",
+              "matchedDescription": "F: left two-sticker block; R: headlights with adjacent-color edge",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: headlights with adjacent-color edge. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 1 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-ga",
+              "matchedAuf": "U2",
+              "knownConfusion": true,
+              "score": 32,
+              "equalPairDifferences": 1,
+              "oppositePairDifferences": 4,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "031212",
+              "matchedDescription": "F: three different colors; R: headlights with adjacent-color edge",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: three different colors; R: headlights with adjacent-color edge. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 4 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-ra",
+              "matchedAuf": "U2",
+              "knownConfusion": false,
+              "score": 48,
+              "equalPairDifferences": 3,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "021212",
+              "matchedDescription": "F: three different colors; R: headlights with adjacent-color edge",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: three different colors; R: headlights with adjacent-color edge. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
+            }
+          ]
         }
       ]
     },
@@ -1096,7 +1096,7 @@
       "views": [
         {
           "auf": "",
-          "setup": "x' D R U R' D' R U' R' D R U' R' D' R U R' x y' y",
+          "setup": "R' U F' R' U' R U' R' U2 R F U F' U2 F R",
           "visiblePattern": "012321",
           "features": {
             "colors": "LFRBRF",
@@ -1178,7 +1178,7 @@
           "distractors": [
             {
               "caseId": "pll-v",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 28,
               "equalPairDifferences": 2,
@@ -1231,7 +1231,7 @@
         },
         {
           "auf": "U",
-          "setup": "x' D R U R' D' R U' R' D R U' R' D' R U R' x y' y U",
+          "setup": "R' U F' R' U' R U' R' U2 R F U F' U2 F R U",
           "visiblePattern": "032301",
           "features": {
             "colors": "BRFRBL",
@@ -1313,7 +1313,7 @@
           "distractors": [
             {
               "caseId": "pll-v",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 28,
               "equalPairDifferences": 2,
@@ -1366,7 +1366,7 @@
         },
         {
           "auf": "U2",
-          "setup": "x' D R U R' D' R U' R' D R U' R' D' R U R' x y' y U2",
+          "setup": "R' U F' R' U' R U' R' U2 R F U F' U2 F R U2",
           "visiblePattern": "012321",
           "features": {
             "colors": "RBLFLB",
@@ -1448,7 +1448,7 @@
           "distractors": [
             {
               "caseId": "pll-v",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 28,
               "equalPairDifferences": 2,
@@ -1501,7 +1501,7 @@
         },
         {
           "auf": "U'",
-          "setup": "x' D R U R' D' R U' R' D R U' R' D' R U R' x y' y U'",
+          "setup": "R' U F' R' U' R U' R' U2 R F U F' U2 F R U'",
           "visiblePattern": "032301",
           "features": {
             "colors": "FLBLFR",
@@ -1583,7 +1583,7 @@
           "distractors": [
             {
               "caseId": "pll-v",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 28,
               "equalPairDifferences": 2,
@@ -1641,7 +1641,142 @@
       "views": [
         {
           "auf": "",
-          "setup": "R' U' R U' R' U R U R2 F' R U R U' R' F U R y' y",
+          "setup": "R2 F R F' R' U' F' U F R2 U R' U' R",
+          "visiblePattern": "000132",
+          "features": {
+            "colors": "LLLFBR",
+            "pattern": "000132",
+            "equalityPattern": "000123",
+            "directedRelations": [
+              0,
+              0,
+              1,
+              3,
+              2,
+              0,
+              1,
+              3,
+              2,
+              1,
+              3,
+              2,
+              2,
+              1,
+              3
+            ],
+            "sameColorPairs": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "oppositeColorPairs": [
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true,
+              true,
+              false,
+              false
+            ],
+            "headlights": [
+              true,
+              false
+            ],
+            "bars": [
+              true,
+              false
+            ],
+            "blocks": [
+              true,
+              true,
+              false,
+              false
+            ],
+            "description": "F: full bar; R: three different colors"
+          },
+          "answerIds": [
+            "pll-f",
+            "pll-ja",
+            "pll-jb",
+            "pll-ub"
+          ],
+          "distractors": [
+            {
+              "caseId": "pll-ja",
+              "matchedAuf": "U'",
+              "knownConfusion": false,
+              "score": 26,
+              "equalPairDifferences": 1,
+              "oppositePairDifferences": 1,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "000112",
+              "matchedDescription": "F: full bar; R: left two-sticker block",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: full bar; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 1 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-jb",
+              "matchedAuf": "U'",
+              "knownConfusion": false,
+              "score": 32,
+              "equalPairDifferences": 1,
+              "oppositePairDifferences": 4,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "000122",
+              "matchedDescription": "F: full bar; R: right two-sticker block",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: full bar; R: right two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 4 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-ub",
+              "matchedAuf": "",
+              "knownConfusion": false,
+              "score": 35,
+              "equalPairDifferences": 1,
+              "oppositePairDifferences": 4,
+              "headlightDifferences": 1,
+              "barDifferences": 0,
+              "blockDifferences": 0,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "000131",
+              "matchedDescription": "F: full bar; R: headlights with opposite-color edge",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: full bar; R: headlights with opposite-color edge. Compared with the question: 1 headlight, 0 full-bar, 0 adjacent-block and 4 opposite-color-pair differences."
+            }
+          ]
+        },
+        {
+          "auf": "U",
+          "setup": "R2 F R F' R' U' F' U F R2 U R' U' R U",
           "visiblePattern": "021210",
           "features": {
             "colors": "FBRBRF",
@@ -1775,8 +1910,8 @@
           ]
         },
         {
-          "auf": "U",
-          "setup": "R' U' R U' R' U R U R2 F' R U R U' R' F U R y' y U",
+          "auf": "U2",
+          "setup": "R2 F R F' R' U' F' U F R2 U R' U' R U2",
           "visiblePattern": "032320",
           "features": {
             "colors": "BRFRFB",
@@ -1892,7 +2027,7 @@
             },
             {
               "caseId": "pll-v",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 23,
               "equalPairDifferences": 1,
@@ -1910,8 +2045,8 @@
           ]
         },
         {
-          "auf": "U2",
-          "setup": "R' U' R U' R' U R U R2 F' R U R U' R' F U R y' y U2",
+          "auf": "U'",
+          "setup": "R2 F R F' R' U' F' U F R2 U R' U' R U'",
           "visiblePattern": "031222",
           "features": {
             "colors": "RFBLLL",
@@ -2010,7 +2145,7 @@
             },
             {
               "caseId": "pll-ja",
-              "matchedAuf": "U'",
+              "matchedAuf": "U2",
               "knownConfusion": false,
               "score": 32,
               "equalPairDifferences": 1,
@@ -2027,7 +2162,7 @@
             },
             {
               "caseId": "pll-ua",
-              "matchedAuf": "U'",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 39,
               "equalPairDifferences": 1,
@@ -2043,141 +2178,6 @@
               "reason": "Nearest measured visible configuration. F: headlights with opposite-color edge; R: full bar. Compared with the question: 1 headlight, 0 full-bar, 0 adjacent-block and 4 opposite-color-pair differences."
             }
           ]
-        },
-        {
-          "auf": "U'",
-          "setup": "R' U' R U' R' U R U R2 F' R U R U' R' F U R y' y U'",
-          "visiblePattern": "000132",
-          "features": {
-            "colors": "LLLFBR",
-            "pattern": "000132",
-            "equalityPattern": "000123",
-            "directedRelations": [
-              0,
-              0,
-              1,
-              3,
-              2,
-              0,
-              1,
-              3,
-              2,
-              1,
-              3,
-              2,
-              2,
-              1,
-              3
-            ],
-            "sameColorPairs": [
-              true,
-              true,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false
-            ],
-            "oppositeColorPairs": [
-              false,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              true,
-              true,
-              false,
-              false
-            ],
-            "headlights": [
-              true,
-              false
-            ],
-            "bars": [
-              true,
-              false
-            ],
-            "blocks": [
-              true,
-              true,
-              false,
-              false
-            ],
-            "description": "F: full bar; R: three different colors"
-          },
-          "answerIds": [
-            "pll-f",
-            "pll-ja",
-            "pll-jb",
-            "pll-ub"
-          ],
-          "distractors": [
-            {
-              "caseId": "pll-ja",
-              "matchedAuf": "",
-              "knownConfusion": false,
-              "score": 26,
-              "equalPairDifferences": 1,
-              "oppositePairDifferences": 1,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "000112",
-              "matchedDescription": "F: full bar; R: left two-sticker block",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: full bar; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 1 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-jb",
-              "matchedAuf": "U'",
-              "knownConfusion": false,
-              "score": 32,
-              "equalPairDifferences": 1,
-              "oppositePairDifferences": 4,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "000122",
-              "matchedDescription": "F: full bar; R: right two-sticker block",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: full bar; R: right two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 4 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-ub",
-              "matchedAuf": "",
-              "knownConfusion": false,
-              "score": 35,
-              "equalPairDifferences": 1,
-              "oppositePairDifferences": 4,
-              "headlightDifferences": 1,
-              "barDifferences": 0,
-              "blockDifferences": 0,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "000131",
-              "matchedDescription": "F: full bar; R: headlights with opposite-color edge",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: full bar; R: headlights with opposite-color edge. Compared with the question: 1 headlight, 0 full-bar, 0 adjacent-block and 4 opposite-color-pair differences."
-            }
-          ]
         }
       ]
     },
@@ -2186,7 +2186,7 @@
       "views": [
         {
           "auf": "",
-          "setup": "R' U' R D' U R2 U R' U R U' R U' R2 D",
+          "setup": "R' U' R U D' R2 U R' U R U' R U' R2 D",
           "visiblePattern": "011230",
           "features": {
             "colors": "FRRBLF",
@@ -2268,7 +2268,7 @@
           "distractors": [
             {
               "caseId": "pll-aa",
-              "matchedAuf": "U'",
+              "matchedAuf": "U2",
               "knownConfusion": true,
               "score": 32,
               "equalPairDifferences": 1,
@@ -2321,7 +2321,7 @@
         },
         {
           "auf": "U",
-          "setup": "R' U' R D' U R2 U R' U R U' R U' R2 D U",
+          "setup": "R' U' R U D' R2 U R' U R U' R U' R2 D U",
           "visiblePattern": "012320",
           "features": {
             "colors": "BLFRFB",
@@ -2403,7 +2403,7 @@
           "distractors": [
             {
               "caseId": "pll-f",
-              "matchedAuf": "U",
+              "matchedAuf": "U2",
               "knownConfusion": false,
               "score": 17,
               "equalPairDifferences": 1,
@@ -2456,7 +2456,7 @@
         },
         {
           "auf": "U2",
-          "setup": "R' U' R D' U R2 U R' U R U' R U' R2 D U2",
+          "setup": "R' U' R U D' R2 U R' U R U' R U' R2 D U2",
           "visiblePattern": "031212",
           "features": {
             "colors": "RFBLBL",
@@ -2572,7 +2572,7 @@
             },
             {
               "caseId": "pll-ab",
-              "matchedAuf": "",
+              "matchedAuf": "U'",
               "knownConfusion": true,
               "score": 32,
               "equalPairDifferences": 1,
@@ -2591,7 +2591,7 @@
         },
         {
           "auf": "U'",
-          "setup": "R' U' R D' U R2 U R' U R U' R U' R2 D U'",
+          "setup": "R' U' R U D' R2 U R' U R U' R U' R2 D U'",
           "visiblePattern": "030122",
           "features": {
             "colors": "LBLFRR",
@@ -2673,7 +2673,7 @@
           "distractors": [
             {
               "caseId": "pll-aa",
-              "matchedAuf": "U2",
+              "matchedAuf": "U",
               "knownConfusion": true,
               "score": 17,
               "equalPairDifferences": 1,
@@ -2690,7 +2690,7 @@
             },
             {
               "caseId": "pll-ab",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": true,
               "score": 48,
               "equalPairDifferences": 3,
@@ -2813,7 +2813,7 @@
           "distractors": [
             {
               "caseId": "pll-ab",
-              "matchedAuf": "U2",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 23,
               "equalPairDifferences": 1,
@@ -2847,7 +2847,7 @@
             },
             {
               "caseId": "pll-v",
-              "matchedAuf": "U2",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 34,
               "equalPairDifferences": 2,
@@ -2948,7 +2948,7 @@
           "distractors": [
             {
               "caseId": "pll-ab",
-              "matchedAuf": "U'",
+              "matchedAuf": "U2",
               "knownConfusion": false,
               "score": 26,
               "equalPairDifferences": 1,
@@ -3083,7 +3083,7 @@
           "distractors": [
             {
               "caseId": "pll-aa",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 23,
               "equalPairDifferences": 1,
@@ -3276,7 +3276,7 @@
       "views": [
         {
           "auf": "",
-          "setup": "D' R U R' U' D R2 U' R U' R' U R' U R2",
+          "setup": "R U R' U' D R2 U' R U' R' U R' U R2 D'",
           "visiblePattern": "021230",
           "features": {
             "colors": "FBRBLF",
@@ -3358,7 +3358,7 @@
           "distractors": [
             {
               "caseId": "pll-f",
-              "matchedAuf": "",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 17,
               "equalPairDifferences": 1,
@@ -3411,7 +3411,7 @@
         },
         {
           "auf": "U",
-          "setup": "D' R U R' U' D R2 U' R U' R' U R' U R2 U",
+          "setup": "R U R' U' D R2 U' R U' R' U R' U R2 D' U",
           "visiblePattern": "012330",
           "features": {
             "colors": "BLFRRB",
@@ -3510,7 +3510,7 @@
             },
             {
               "caseId": "pll-ab",
-              "matchedAuf": "U'",
+              "matchedAuf": "U2",
               "knownConfusion": false,
               "score": 32,
               "equalPairDifferences": 1,
@@ -3546,7 +3546,7 @@
         },
         {
           "auf": "U2",
-          "setup": "D' R U R' U' D R2 U' R U' R' U R' U R2 U2",
+          "setup": "R U R' U' D R2 U' R U' R' U R' U R2 D' U2",
           "visiblePattern": "001232",
           "features": {
             "colors": "RRBLFL",
@@ -3628,7 +3628,7 @@
           "distractors": [
             {
               "caseId": "pll-ab",
-              "matchedAuf": "",
+              "matchedAuf": "U'",
               "knownConfusion": false,
               "score": 17,
               "equalPairDifferences": 1,
@@ -3645,7 +3645,7 @@
             },
             {
               "caseId": "pll-aa",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 48,
               "equalPairDifferences": 3,
@@ -3681,7 +3681,7 @@
         },
         {
           "auf": "U'",
-          "setup": "D' R U R' U' D R2 U' R U' R' U R' U R2 U'",
+          "setup": "R U R' U' D R2 U' R U' R' U R' U R2 D' U'",
           "visiblePattern": "010132",
           "features": {
             "colors": "LFLFBR",
@@ -3903,7 +3903,7 @@
           "distractors": [
             {
               "caseId": "pll-aa",
-              "matchedAuf": "U'",
+              "matchedAuf": "U2",
               "knownConfusion": true,
               "score": 26,
               "equalPairDifferences": 1,
@@ -3937,7 +3937,7 @@
             },
             {
               "caseId": "pll-ja",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 39,
               "equalPairDifferences": 2,
@@ -4038,7 +4038,7 @@
           "distractors": [
             {
               "caseId": "pll-aa",
-              "matchedAuf": "",
+              "matchedAuf": "U'",
               "knownConfusion": true,
               "score": 23,
               "equalPairDifferences": 1,
@@ -4072,7 +4072,7 @@
             },
             {
               "caseId": "pll-v",
-              "matchedAuf": "",
+              "matchedAuf": "U'",
               "knownConfusion": false,
               "score": 30,
               "equalPairDifferences": 2,
@@ -4308,7 +4308,7 @@
           "distractors": [
             {
               "caseId": "pll-ab",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": true,
               "score": 23,
               "equalPairDifferences": 1,
@@ -4366,7 +4366,7 @@
       "views": [
         {
           "auf": "",
-          "setup": "M2 U' M2 U2 M2 U' M2",
+          "setup": "R2 U2 R' U2 R2 U2 R2 U2 R' U2 R2",
           "visiblePattern": "020131",
           "features": {
             "colors": "FBFRLR",
@@ -4465,7 +4465,7 @@
             },
             {
               "caseId": "pll-ua",
-              "matchedAuf": "U2",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 30,
               "equalPairDifferences": 2,
@@ -4501,7 +4501,7 @@
         },
         {
           "auf": "U",
-          "setup": "M2 U' M2 U2 M2 U' M2 U",
+          "setup": "R2 U2 R' U2 R2 U2 R2 U2 R' U2 R2 U",
           "visiblePattern": "020131",
           "features": {
             "colors": "RLRBFB",
@@ -4600,7 +4600,7 @@
             },
             {
               "caseId": "pll-ua",
-              "matchedAuf": "U2",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 30,
               "equalPairDifferences": 2,
@@ -4636,7 +4636,7 @@
         },
         {
           "auf": "U2",
-          "setup": "M2 U' M2 U2 M2 U' M2 U2",
+          "setup": "R2 U2 R' U2 R2 U2 R2 U2 R' U2 R2 U2",
           "visiblePattern": "020131",
           "features": {
             "colors": "BFBLRL",
@@ -4735,7 +4735,7 @@
             },
             {
               "caseId": "pll-ua",
-              "matchedAuf": "U2",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 30,
               "equalPairDifferences": 2,
@@ -4771,7 +4771,7 @@
         },
         {
           "auf": "U'",
-          "setup": "M2 U' M2 U2 M2 U' M2 U'",
+          "setup": "R2 U2 R' U2 R2 U2 R2 U2 R' U2 R2 U'",
           "visiblePattern": "020131",
           "features": {
             "colors": "LRLFBF",
@@ -4870,7 +4870,7 @@
             },
             {
               "caseId": "pll-ua",
-              "matchedAuf": "U2",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 30,
               "equalPairDifferences": 2,
@@ -4911,145 +4911,10 @@
       "views": [
         {
           "auf": "",
-          "setup": "L' R' U2 R U R' U2 L U' R y' y",
-          "visiblePattern": "000112",
-          "features": {
-            "colors": "LLLFFR",
-            "pattern": "000112",
-            "equalityPattern": "000112",
-            "directedRelations": [
-              0,
-              0,
-              1,
-              1,
-              2,
-              0,
-              1,
-              1,
-              2,
-              1,
-              1,
-              2,
-              0,
-              1,
-              1
-            ],
-            "sameColorPairs": [
-              true,
-              true,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false
-            ],
-            "oppositeColorPairs": [
-              false,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false
-            ],
-            "headlights": [
-              true,
-              false
-            ],
-            "bars": [
-              true,
-              false
-            ],
-            "blocks": [
-              true,
-              true,
-              true,
-              false
-            ],
-            "description": "F: full bar; R: left two-sticker block"
-          },
-          "answerIds": [
-            "pll-ja",
-            "pll-f",
-            "pll-jb",
-            "pll-ub"
-          ],
-          "distractors": [
-            {
-              "caseId": "pll-f",
-              "matchedAuf": "U'",
-              "knownConfusion": false,
-              "score": 26,
-              "equalPairDifferences": 1,
-              "oppositePairDifferences": 1,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "000132",
-              "matchedDescription": "F: full bar; R: three different colors",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: full bar; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 1 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-jb",
-              "matchedAuf": "U'",
-              "knownConfusion": false,
-              "score": 48,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 3,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 2,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "000122",
-              "matchedDescription": "F: full bar; R: right two-sticker block",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: full bar; R: right two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 2 adjacent-block and 3 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-ub",
-              "matchedAuf": "",
-              "knownConfusion": false,
-              "score": 60,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 5,
-              "headlightDifferences": 1,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 2,
-              "relationDifferences": 9,
-              "matchedPattern": "000131",
-              "matchedDescription": "F: full bar; R: headlights with opposite-color edge",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: full bar; R: headlights with opposite-color edge. Compared with the question: 1 headlight, 0 full-bar, 1 adjacent-block and 5 opposite-color-pair differences."
-            }
-          ]
-        },
-        {
-          "auf": "U",
-          "setup": "L' R' U2 R U R' U2 L U' R y' y U",
+          "setup": "R' U L' U2 R U' R' U2 L R",
           "visiblePattern": "001220",
           "features": {
-            "colors": "FFRBBF",
+            "colors": "RRBLLR",
             "pattern": "001220",
             "equalityPattern": "001220",
             "directedRelations": [
@@ -5180,11 +5045,11 @@
           ]
         },
         {
-          "auf": "U2",
-          "setup": "L' R' U2 R U R' U2 L U' R y' y U2",
+          "auf": "U",
+          "setup": "R' U L' U2 R U' R' U2 L R U",
           "visiblePattern": "002330",
           "features": {
-            "colors": "BBFRRB",
+            "colors": "LLRBBL",
             "pattern": "002330",
             "equalityPattern": "001220",
             "directedRelations": [
@@ -5263,7 +5128,7 @@
           "distractors": [
             {
               "caseId": "pll-aa",
-              "matchedAuf": "",
+              "matchedAuf": "U'",
               "knownConfusion": false,
               "score": 26,
               "equalPairDifferences": 1,
@@ -5315,11 +5180,11 @@
           ]
         },
         {
-          "auf": "U'",
-          "setup": "L' R' U2 R U R' U2 L U' R y' y U'",
+          "auf": "U2",
+          "setup": "R' U L' U2 R U' R' U2 L R U2",
           "visiblePattern": "001222",
           "features": {
-            "colors": "RRBLLL",
+            "colors": "BBLFFF",
             "pattern": "001222",
             "equalityPattern": "001222",
             "directedRelations": [
@@ -5398,7 +5263,7 @@
           "distractors": [
             {
               "caseId": "pll-f",
-              "matchedAuf": "U2",
+              "matchedAuf": "U'",
               "knownConfusion": false,
               "score": 32,
               "equalPairDifferences": 1,
@@ -5448,6 +5313,141 @@
               "reason": "Nearest measured visible configuration. F: headlights with adjacent-color edge; R: full bar. Compared with the question: 1 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
             }
           ]
+        },
+        {
+          "auf": "U'",
+          "setup": "R' U L' U2 R U' R' U2 L R U'",
+          "visiblePattern": "000112",
+          "features": {
+            "colors": "FFFRRB",
+            "pattern": "000112",
+            "equalityPattern": "000112",
+            "directedRelations": [
+              0,
+              0,
+              1,
+              1,
+              2,
+              0,
+              1,
+              1,
+              2,
+              1,
+              1,
+              2,
+              0,
+              1,
+              1
+            ],
+            "sameColorPairs": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false
+            ],
+            "oppositeColorPairs": [
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false
+            ],
+            "headlights": [
+              true,
+              false
+            ],
+            "bars": [
+              true,
+              false
+            ],
+            "blocks": [
+              true,
+              true,
+              true,
+              false
+            ],
+            "description": "F: full bar; R: left two-sticker block"
+          },
+          "answerIds": [
+            "pll-ja",
+            "pll-f",
+            "pll-jb",
+            "pll-ub"
+          ],
+          "distractors": [
+            {
+              "caseId": "pll-f",
+              "matchedAuf": "",
+              "knownConfusion": false,
+              "score": 26,
+              "equalPairDifferences": 1,
+              "oppositePairDifferences": 1,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "000132",
+              "matchedDescription": "F: full bar; R: three different colors",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: full bar; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 1 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-jb",
+              "matchedAuf": "U'",
+              "knownConfusion": false,
+              "score": 48,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 2,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "000122",
+              "matchedDescription": "F: full bar; R: right two-sticker block",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: full bar; R: right two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 2 adjacent-block and 3 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-ub",
+              "matchedAuf": "",
+              "knownConfusion": false,
+              "score": 60,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 5,
+              "headlightDifferences": 1,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 2,
+              "relationDifferences": 9,
+              "matchedPattern": "000131",
+              "matchedDescription": "F: full bar; R: headlights with opposite-color edge",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: full bar; R: headlights with opposite-color edge. Compared with the question: 1 headlight, 0 full-bar, 1 adjacent-block and 5 opposite-color-pair differences."
+            }
+          ]
         }
       ]
     },
@@ -5456,7 +5456,7 @@
       "views": [
         {
           "auf": "",
-          "setup": "R U R2 F' R U R U' R' F R U' R'",
+          "setup": "R U2 F U' R' U R U F' U R'",
           "visiblePattern": "011200",
           "features": {
             "colors": "LFFRLL",
@@ -5538,7 +5538,7 @@
           "distractors": [
             {
               "caseId": "pll-ab",
-              "matchedAuf": "U2",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 26,
               "equalPairDifferences": 1,
@@ -5591,7 +5591,7 @@
         },
         {
           "auf": "U",
-          "setup": "R U R2 F' R U R U' R' F R U' R' U",
+          "setup": "R U2 F U' R' U R U F' U R' U",
           "visiblePattern": "022300",
           "features": {
             "colors": "RLLFRR",
@@ -5726,7 +5726,7 @@
         },
         {
           "auf": "U2",
-          "setup": "R U R2 F' R U R U' R' F R U' R' U2",
+          "setup": "R U2 F U' R' U R U F' U R' U2",
           "visiblePattern": "011222",
           "features": {
             "colors": "FRRBBB",
@@ -5808,7 +5808,7 @@
           "distractors": [
             {
               "caseId": "pll-f",
-              "matchedAuf": "U2",
+              "matchedAuf": "U'",
               "knownConfusion": false,
               "score": 26,
               "equalPairDifferences": 1,
@@ -5825,7 +5825,7 @@
             },
             {
               "caseId": "pll-ja",
-              "matchedAuf": "U'",
+              "matchedAuf": "U2",
               "knownConfusion": false,
               "score": 48,
               "equalPairDifferences": 2,
@@ -5861,7 +5861,7 @@
         },
         {
           "auf": "U'",
-          "setup": "R U R2 F' R U R U' R' F R U' R' U'",
+          "setup": "R U2 F U' R' U R U F' U R' U'",
           "visiblePattern": "000122",
           "features": {
             "colors": "BBBLFF",
@@ -5943,7 +5943,7 @@
           "distractors": [
             {
               "caseId": "pll-f",
-              "matchedAuf": "U'",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 32,
               "equalPairDifferences": 1,
@@ -5960,7 +5960,7 @@
             },
             {
               "caseId": "pll-ja",
-              "matchedAuf": "",
+              "matchedAuf": "U'",
               "knownConfusion": false,
               "score": 48,
               "equalPairDifferences": 2,
@@ -5977,7 +5977,7 @@
             },
             {
               "caseId": "pll-ua",
-              "matchedAuf": "",
+              "matchedAuf": "U2",
               "knownConfusion": false,
               "score": 51,
               "equalPairDifferences": 2,
@@ -6001,7 +6001,7 @@
       "views": [
         {
           "auf": "",
-          "setup": "R U R' U2 R U R2 F' R U R U' R' F R U' R' U' R U' R'",
+          "setup": "R F U' R' U R U F' R2 F' R U R U' R' F",
           "visiblePattern": "022311",
           "features": {
             "colors": "BFFRLL",
@@ -6117,7 +6117,7 @@
             },
             {
               "caseId": "pll-v",
-              "matchedAuf": "U2",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 39,
               "equalPairDifferences": 2,
@@ -6136,7 +6136,7 @@
         },
         {
           "auf": "U",
-          "setup": "R U R' U2 R U R2 F' R U R U' R' F R U' R' U' R U' R' U",
+          "setup": "R F U' R' U R U F' R2 F' R U R U' R' F U",
           "visiblePattern": "022311",
           "features": {
             "colors": "RLLFBB",
@@ -6252,7 +6252,7 @@
             },
             {
               "caseId": "pll-v",
-              "matchedAuf": "U2",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 39,
               "equalPairDifferences": 2,
@@ -6271,7 +6271,7 @@
         },
         {
           "auf": "U2",
-          "setup": "R U R' U2 R U R2 F' R U R U' R' F R U' R' U' R U' R' U2",
+          "setup": "R F U' R' U R U F' R2 F' R U R U' R' F U2",
           "visiblePattern": "022311",
           "features": {
             "colors": "FBBLRR",
@@ -6387,7 +6387,7 @@
             },
             {
               "caseId": "pll-v",
-              "matchedAuf": "U2",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 39,
               "equalPairDifferences": 2,
@@ -6406,7 +6406,7 @@
         },
         {
           "auf": "U'",
-          "setup": "R U R' U2 R U R2 F' R U R U' R' F R U' R' U' R U' R' U'",
+          "setup": "R F U' R' U R U F' R2 F' R U R U' R' F U'",
           "visiblePattern": "022311",
           "features": {
             "colors": "LRRBFF",
@@ -6522,7 +6522,7 @@
             },
             {
               "caseId": "pll-v",
-              "matchedAuf": "U2",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 39,
               "equalPairDifferences": 2,
@@ -6546,412 +6546,7 @@
       "views": [
         {
           "auf": "",
-          "setup": "F r' F' r U r U' r2 D' F r U r' F' D r",
-          "visiblePattern": "002331",
-          "features": {
-            "colors": "FFBLLR",
-            "pattern": "002331",
-            "equalityPattern": "001223",
-            "directedRelations": [
-              0,
-              2,
-              3,
-              3,
-              1,
-              2,
-              3,
-              3,
-              1,
-              1,
-              1,
-              3,
-              0,
-              2,
-              2
-            ],
-            "sameColorPairs": [
-              true,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false
-            ],
-            "oppositeColorPairs": [
-              false,
-              true,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              true,
-              true
-            ],
-            "headlights": [
-              false,
-              false
-            ],
-            "bars": [
-              false,
-              false
-            ],
-            "blocks": [
-              true,
-              false,
-              true,
-              false
-            ],
-            "description": "F: left two-sticker block; R: left two-sticker block"
-          },
-          "answerIds": [
-            "pll-nb",
-            "pll-ja",
-            "pll-v",
-            "pll-y"
-          ],
-          "distractors": [
-            {
-              "caseId": "pll-ja",
-              "matchedAuf": "U2",
-              "knownConfusion": false,
-              "score": 30,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 3,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 0,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "002330",
-              "matchedDescription": "F: left two-sticker block; R: left two-sticker block",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 3 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-v",
-              "matchedAuf": "",
-              "knownConfusion": false,
-              "score": 39,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 3,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "002321",
-              "matchedDescription": "F: left two-sticker block; R: three different colors",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-y",
-              "matchedAuf": "U'",
-              "knownConfusion": false,
-              "score": 39,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 3,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "012331",
-              "matchedDescription": "F: three different colors; R: left two-sticker block",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: three different colors; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
-            }
-          ]
-        },
-        {
-          "auf": "U",
-          "setup": "F r' F' r U r U' r2 D' F r U r' F' D r U",
-          "visiblePattern": "002331",
-          "features": {
-            "colors": "LLRBBF",
-            "pattern": "002331",
-            "equalityPattern": "001223",
-            "directedRelations": [
-              0,
-              2,
-              3,
-              3,
-              1,
-              2,
-              3,
-              3,
-              1,
-              1,
-              1,
-              3,
-              0,
-              2,
-              2
-            ],
-            "sameColorPairs": [
-              true,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false
-            ],
-            "oppositeColorPairs": [
-              false,
-              true,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              true,
-              true
-            ],
-            "headlights": [
-              false,
-              false
-            ],
-            "bars": [
-              false,
-              false
-            ],
-            "blocks": [
-              true,
-              false,
-              true,
-              false
-            ],
-            "description": "F: left two-sticker block; R: left two-sticker block"
-          },
-          "answerIds": [
-            "pll-nb",
-            "pll-ja",
-            "pll-v",
-            "pll-y"
-          ],
-          "distractors": [
-            {
-              "caseId": "pll-ja",
-              "matchedAuf": "U2",
-              "knownConfusion": false,
-              "score": 30,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 3,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 0,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "002330",
-              "matchedDescription": "F: left two-sticker block; R: left two-sticker block",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 3 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-v",
-              "matchedAuf": "",
-              "knownConfusion": false,
-              "score": 39,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 3,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "002321",
-              "matchedDescription": "F: left two-sticker block; R: three different colors",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-y",
-              "matchedAuf": "U'",
-              "knownConfusion": false,
-              "score": 39,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 3,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "012331",
-              "matchedDescription": "F: three different colors; R: left two-sticker block",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: three different colors; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
-            }
-          ]
-        },
-        {
-          "auf": "U2",
-          "setup": "F r' F' r U r U' r2 D' F r U r' F' D r U2",
-          "visiblePattern": "002331",
-          "features": {
-            "colors": "BBFRRL",
-            "pattern": "002331",
-            "equalityPattern": "001223",
-            "directedRelations": [
-              0,
-              2,
-              3,
-              3,
-              1,
-              2,
-              3,
-              3,
-              1,
-              1,
-              1,
-              3,
-              0,
-              2,
-              2
-            ],
-            "sameColorPairs": [
-              true,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false
-            ],
-            "oppositeColorPairs": [
-              false,
-              true,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              true,
-              true
-            ],
-            "headlights": [
-              false,
-              false
-            ],
-            "bars": [
-              false,
-              false
-            ],
-            "blocks": [
-              true,
-              false,
-              true,
-              false
-            ],
-            "description": "F: left two-sticker block; R: left two-sticker block"
-          },
-          "answerIds": [
-            "pll-nb",
-            "pll-ja",
-            "pll-v",
-            "pll-y"
-          ],
-          "distractors": [
-            {
-              "caseId": "pll-ja",
-              "matchedAuf": "U2",
-              "knownConfusion": false,
-              "score": 30,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 3,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 0,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "002330",
-              "matchedDescription": "F: left two-sticker block; R: left two-sticker block",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 3 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-v",
-              "matchedAuf": "",
-              "knownConfusion": false,
-              "score": 39,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 3,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "002321",
-              "matchedDescription": "F: left two-sticker block; R: three different colors",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-y",
-              "matchedAuf": "U'",
-              "knownConfusion": false,
-              "score": 39,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 3,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "012331",
-              "matchedDescription": "F: three different colors; R: left two-sticker block",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: three different colors; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
-            }
-          ]
-        },
-        {
-          "auf": "U'",
-          "setup": "F r' F' r U r U' r2 D' F r U r' F' D r U'",
+          "setup": "R U' R2 F2 U' R F2 R' U F2 R2 U R'",
           "visiblePattern": "002331",
           "features": {
             "colors": "RRLFFB",
@@ -7033,7 +6628,7 @@
           "distractors": [
             {
               "caseId": "pll-ja",
-              "matchedAuf": "U2",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 30,
               "equalPairDifferences": 2,
@@ -7050,7 +6645,412 @@
             },
             {
               "caseId": "pll-v",
-              "matchedAuf": "",
+              "matchedAuf": "U'",
+              "knownConfusion": false,
+              "score": 39,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "002321",
+              "matchedDescription": "F: left two-sticker block; R: three different colors",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-y",
+              "matchedAuf": "U'",
+              "knownConfusion": false,
+              "score": 39,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "012331",
+              "matchedDescription": "F: three different colors; R: left two-sticker block",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: three different colors; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
+            }
+          ]
+        },
+        {
+          "auf": "U",
+          "setup": "R U' R2 F2 U' R F2 R' U F2 R2 U R' U",
+          "visiblePattern": "002331",
+          "features": {
+            "colors": "FFBLLR",
+            "pattern": "002331",
+            "equalityPattern": "001223",
+            "directedRelations": [
+              0,
+              2,
+              3,
+              3,
+              1,
+              2,
+              3,
+              3,
+              1,
+              1,
+              1,
+              3,
+              0,
+              2,
+              2
+            ],
+            "sameColorPairs": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false
+            ],
+            "oppositeColorPairs": [
+              false,
+              true,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              true
+            ],
+            "headlights": [
+              false,
+              false
+            ],
+            "bars": [
+              false,
+              false
+            ],
+            "blocks": [
+              true,
+              false,
+              true,
+              false
+            ],
+            "description": "F: left two-sticker block; R: left two-sticker block"
+          },
+          "answerIds": [
+            "pll-nb",
+            "pll-ja",
+            "pll-v",
+            "pll-y"
+          ],
+          "distractors": [
+            {
+              "caseId": "pll-ja",
+              "matchedAuf": "U",
+              "knownConfusion": false,
+              "score": 30,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 0,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "002330",
+              "matchedDescription": "F: left two-sticker block; R: left two-sticker block",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 3 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-v",
+              "matchedAuf": "U'",
+              "knownConfusion": false,
+              "score": 39,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "002321",
+              "matchedDescription": "F: left two-sticker block; R: three different colors",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-y",
+              "matchedAuf": "U'",
+              "knownConfusion": false,
+              "score": 39,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "012331",
+              "matchedDescription": "F: three different colors; R: left two-sticker block",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: three different colors; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
+            }
+          ]
+        },
+        {
+          "auf": "U2",
+          "setup": "R U' R2 F2 U' R F2 R' U F2 R2 U R' U2",
+          "visiblePattern": "002331",
+          "features": {
+            "colors": "LLRBBF",
+            "pattern": "002331",
+            "equalityPattern": "001223",
+            "directedRelations": [
+              0,
+              2,
+              3,
+              3,
+              1,
+              2,
+              3,
+              3,
+              1,
+              1,
+              1,
+              3,
+              0,
+              2,
+              2
+            ],
+            "sameColorPairs": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false
+            ],
+            "oppositeColorPairs": [
+              false,
+              true,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              true
+            ],
+            "headlights": [
+              false,
+              false
+            ],
+            "bars": [
+              false,
+              false
+            ],
+            "blocks": [
+              true,
+              false,
+              true,
+              false
+            ],
+            "description": "F: left two-sticker block; R: left two-sticker block"
+          },
+          "answerIds": [
+            "pll-nb",
+            "pll-ja",
+            "pll-v",
+            "pll-y"
+          ],
+          "distractors": [
+            {
+              "caseId": "pll-ja",
+              "matchedAuf": "U",
+              "knownConfusion": false,
+              "score": 30,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 0,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "002330",
+              "matchedDescription": "F: left two-sticker block; R: left two-sticker block",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 3 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-v",
+              "matchedAuf": "U'",
+              "knownConfusion": false,
+              "score": 39,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "002321",
+              "matchedDescription": "F: left two-sticker block; R: three different colors",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-y",
+              "matchedAuf": "U'",
+              "knownConfusion": false,
+              "score": 39,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "012331",
+              "matchedDescription": "F: three different colors; R: left two-sticker block",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: three different colors; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
+            }
+          ]
+        },
+        {
+          "auf": "U'",
+          "setup": "R U' R2 F2 U' R F2 R' U F2 R2 U R' U'",
+          "visiblePattern": "002331",
+          "features": {
+            "colors": "BBFRRL",
+            "pattern": "002331",
+            "equalityPattern": "001223",
+            "directedRelations": [
+              0,
+              2,
+              3,
+              3,
+              1,
+              2,
+              3,
+              3,
+              1,
+              1,
+              1,
+              3,
+              0,
+              2,
+              2
+            ],
+            "sameColorPairs": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false
+            ],
+            "oppositeColorPairs": [
+              false,
+              true,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              true
+            ],
+            "headlights": [
+              false,
+              false
+            ],
+            "bars": [
+              false,
+              false
+            ],
+            "blocks": [
+              true,
+              false,
+              true,
+              false
+            ],
+            "description": "F: left two-sticker block; R: left two-sticker block"
+          },
+          "answerIds": [
+            "pll-nb",
+            "pll-ja",
+            "pll-v",
+            "pll-y"
+          ],
+          "distractors": [
+            {
+              "caseId": "pll-ja",
+              "matchedAuf": "U",
+              "knownConfusion": false,
+              "score": 30,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 0,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "002330",
+              "matchedDescription": "F: left two-sticker block; R: left two-sticker block",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 3 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-v",
+              "matchedAuf": "U'",
               "knownConfusion": false,
               "score": 39,
               "equalPairDifferences": 2,
@@ -7091,7 +7091,7 @@
       "views": [
         {
           "auf": "",
-          "setup": "R U2 R D R' U R D' R' U' R' U R U R' y' y",
+          "setup": "R U2 R D R' U R D' R' U' R' U R U R'",
           "visiblePattern": "001210",
           "features": {
             "colors": "LLFRFL",
@@ -7207,7 +7207,7 @@
             },
             {
               "caseId": "pll-aa",
-              "matchedAuf": "",
+              "matchedAuf": "U'",
               "knownConfusion": false,
               "score": 33,
               "equalPairDifferences": 1,
@@ -7226,7 +7226,7 @@
         },
         {
           "auf": "U",
-          "setup": "R U2 R D R' U R D' R' U' R' U R U R' y' y U",
+          "setup": "R U2 R D R' U R D' R' U' R' U R U R' U",
           "visiblePattern": "032310",
           "features": {
             "colors": "RFLFBR",
@@ -7308,7 +7308,7 @@
           "distractors": [
             {
               "caseId": "pll-f",
-              "matchedAuf": "U",
+              "matchedAuf": "U2",
               "knownConfusion": true,
               "score": 23,
               "equalPairDifferences": 1,
@@ -7361,7 +7361,7 @@
         },
         {
           "auf": "U2",
-          "setup": "R U2 R D R' U R D' R' U' R' U R U R' y' y U2",
+          "setup": "R U2 R D R' U R D' R' U' R' U R U R' U2",
           "visiblePattern": "021212",
           "features": {
             "colors": "FBRBRB",
@@ -7443,7 +7443,7 @@
           "distractors": [
             {
               "caseId": "pll-aa",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 17,
               "equalPairDifferences": 1,
@@ -7496,7 +7496,7 @@
         },
         {
           "auf": "U'",
-          "setup": "R U2 R D R' U R D' R' U' R' U R U R' y' y U'",
+          "setup": "R U2 R D R' U R D' R' U' R' U R U R' U'",
           "visiblePattern": "030112",
           "features": {
             "colors": "BRBLLF",
@@ -7612,7 +7612,7 @@
             },
             {
               "caseId": "pll-ab",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 46,
               "equalPairDifferences": 3,
@@ -7636,7 +7636,7 @@
       "views": [
         {
           "auf": "",
-          "setup": "R' U R U R' U' R' D' R U R' D R U2 R",
+          "setup": "R2 F R U R U' R' F' R U2 R' U2 R",
           "visiblePattern": "010102",
           "features": {
             "colors": "LFLFLR",
@@ -7718,7 +7718,7 @@
           "distractors": [
             {
               "caseId": "pll-ab",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 17,
               "equalPairDifferences": 1,
@@ -7771,7 +7771,7 @@
         },
         {
           "auf": "U",
-          "setup": "R' U R U R' U' R' D' R U R' D R U2 R U",
+          "setup": "R2 F R U R U' R' F' R U2 R' U2 R U",
           "visiblePattern": "031210",
           "features": {
             "colors": "FLRBRF",
@@ -7853,7 +7853,7 @@
           "distractors": [
             {
               "caseId": "pll-f",
-              "matchedAuf": "",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 23,
               "equalPairDifferences": 1,
@@ -7906,7 +7906,7 @@
         },
         {
           "auf": "U2",
-          "setup": "R' U R U R' U' R' D' R U R' D R U2 R U2",
+          "setup": "R2 F R U R U' R' F' R U2 R' U2 R U2",
           "visiblePattern": "032300",
           "features": {
             "colors": "BRFRBB",
@@ -8022,7 +8022,7 @@
             },
             {
               "caseId": "pll-ab",
-              "matchedAuf": "U2",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 33,
               "equalPairDifferences": 1,
@@ -8041,7 +8041,7 @@
         },
         {
           "auf": "U'",
-          "setup": "R' U R U R' U' R' D' R U R' D R U2 R U'",
+          "setup": "R2 F R U R U' R' F' R U2 R' U2 R U'",
           "visiblePattern": "011232",
           "features": {
             "colors": "RBBLFL",
@@ -8157,7 +8157,7 @@
             },
             {
               "caseId": "pll-aa",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 46,
               "equalPairDifferences": 3,
@@ -8181,7 +8181,7 @@
       "views": [
         {
           "auf": "",
-          "setup": "F R U' R' U R U R2 F' R U R U' R'",
+          "setup": "R U R' U' R' F R2 U' R' U' R U R' F'",
           "visiblePattern": "001230",
           "features": {
             "colors": "FFRBLF",
@@ -8280,7 +8280,7 @@
             },
             {
               "caseId": "pll-aa",
-              "matchedAuf": "",
+              "matchedAuf": "U'",
               "knownConfusion": false,
               "score": 30,
               "equalPairDifferences": 0,
@@ -8297,7 +8297,7 @@
             },
             {
               "caseId": "pll-ja",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 32,
               "equalPairDifferences": 1,
@@ -8316,7 +8316,7 @@
         },
         {
           "auf": "U",
-          "setup": "F R U' R' U R U R2 F' R U R U' R' U",
+          "setup": "R U R' U' R' F R2 U' R' U' R U R' F' U",
           "visiblePattern": "012300",
           "features": {
             "colors": "BLFRBB",
@@ -8415,7 +8415,7 @@
             },
             {
               "caseId": "pll-ab",
-              "matchedAuf": "U2",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 30,
               "equalPairDifferences": 0,
@@ -8451,7 +8451,7 @@
         },
         {
           "auf": "U2",
-          "setup": "F R U' R' U R U R2 F' R U R U' R' U2",
+          "setup": "R U R' U' R' F R2 U' R' U' R U R' F' U2",
           "visiblePattern": "011202",
           "features": {
             "colors": "RBBLRL",
@@ -8586,7 +8586,7 @@
         },
         {
           "auf": "U'",
-          "setup": "F R U' R' U R U R2 F' R U R U' R' U'",
+          "setup": "R U R' U' R' F R2 U' R' U' R U R' F' U'",
           "visiblePattern": "020112",
           "features": {
             "colors": "LRLFFR",
@@ -8726,280 +8726,10 @@
       "views": [
         {
           "auf": "",
-          "setup": "M2 U' M' U2 M U' M2",
-          "visiblePattern": "000121",
-          "features": {
-            "colors": "FFFRBR",
-            "pattern": "000121",
-            "equalityPattern": "000121",
-            "directedRelations": [
-              0,
-              0,
-              1,
-              2,
-              1,
-              0,
-              1,
-              2,
-              1,
-              1,
-              2,
-              1,
-              1,
-              0,
-              3
-            ],
-            "sameColorPairs": [
-              true,
-              true,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              true,
-              false
-            ],
-            "oppositeColorPairs": [
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              false
-            ],
-            "headlights": [
-              true,
-              true
-            ],
-            "bars": [
-              true,
-              false
-            ],
-            "blocks": [
-              true,
-              true,
-              false,
-              false
-            ],
-            "description": "F: full bar; R: headlights with adjacent-color edge"
-          },
-          "answerIds": [
-            "pll-ua",
-            "pll-ub",
-            "pll-f",
-            "pll-jb"
-          ],
-          "distractors": [
-            {
-              "caseId": "pll-ub",
-              "matchedAuf": "",
-              "knownConfusion": false,
-              "score": 16,
-              "equalPairDifferences": 0,
-              "oppositePairDifferences": 5,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 0,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "000131",
-              "matchedDescription": "F: full bar; R: headlights with opposite-color edge",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: full bar; R: headlights with opposite-color edge. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 5 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-f",
-              "matchedAuf": "U'",
-              "knownConfusion": false,
-              "score": 45,
-              "equalPairDifferences": 1,
-              "oppositePairDifferences": 7,
-              "headlightDifferences": 1,
-              "barDifferences": 0,
-              "blockDifferences": 0,
-              "colorDifferences": 2,
-              "relationDifferences": 8,
-              "matchedPattern": "000132",
-              "matchedDescription": "F: full bar; R: three different colors",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: full bar; R: three different colors. Compared with the question: 1 headlight, 0 full-bar, 0 adjacent-block and 7 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-jb",
-              "matchedAuf": "U'",
-              "knownConfusion": false,
-              "score": 51,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 3,
-              "headlightDifferences": 1,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "000122",
-              "matchedDescription": "F: full bar; R: right two-sticker block",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: full bar; R: right two-sticker block. Compared with the question: 1 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
-            }
-          ]
-        },
-        {
-          "auf": "U",
-          "setup": "M2 U' M' U2 M U' M2 U",
-          "visiblePattern": "010121",
-          "features": {
-            "colors": "RBRBLB",
-            "pattern": "010121",
-            "equalityPattern": "010121",
-            "directedRelations": [
-              1,
-              0,
-              1,
-              2,
-              1,
-              3,
-              0,
-              1,
-              0,
-              1,
-              2,
-              1,
-              1,
-              0,
-              3
-            ],
-            "sameColorPairs": [
-              false,
-              true,
-              false,
-              false,
-              false,
-              false,
-              true,
-              false,
-              true,
-              false,
-              false,
-              false,
-              false,
-              true,
-              false
-            ],
-            "oppositeColorPairs": [
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              false
-            ],
-            "headlights": [
-              true,
-              true
-            ],
-            "bars": [
-              false,
-              false
-            ],
-            "blocks": [
-              false,
-              false,
-              false,
-              false
-            ],
-            "description": "F: headlights with adjacent-color edge; R: headlights with adjacent-color edge"
-          },
-          "answerIds": [
-            "pll-ua",
-            "pll-z",
-            "pll-aa",
-            "pll-h"
-          ],
-          "distractors": [
-            {
-              "caseId": "pll-z",
-              "matchedAuf": "",
-              "knownConfusion": true,
-              "score": 28,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 2,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 0,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "010101",
-              "matchedDescription": "F: headlights with adjacent-color edge; R: headlights with adjacent-color edge",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: headlights with adjacent-color edge; R: headlights with adjacent-color edge. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 2 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-aa",
-              "matchedAuf": "U",
-              "knownConfusion": false,
-              "score": 39,
-              "equalPairDifferences": 1,
-              "oppositePairDifferences": 4,
-              "headlightDifferences": 1,
-              "barDifferences": 0,
-              "blockDifferences": 0,
-              "colorDifferences": 5,
-              "relationDifferences": 5,
-              "matchedPattern": "021232",
-              "matchedDescription": "F: three different colors; R: headlights with adjacent-color edge",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: three different colors; R: headlights with adjacent-color edge. Compared with the question: 1 headlight, 0 full-bar, 0 adjacent-block and 4 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-h",
-              "matchedAuf": "",
-              "knownConfusion": false,
-              "score": 40,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 6,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 0,
-              "colorDifferences": 2,
-              "relationDifferences": 8,
-              "matchedPattern": "020131",
-              "matchedDescription": "F: headlights with opposite-color edge; R: headlights with opposite-color edge",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: headlights with opposite-color edge; R: headlights with opposite-color edge. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 6 opposite-color-pair differences."
-            }
-          ]
-        },
-        {
-          "auf": "U2",
-          "setup": "M2 U' M' U2 M U' M2 U2",
+          "setup": "R2 U R U R' U' R' U' R' U R'",
           "visiblePattern": "010131",
           "features": {
-            "colors": "BLBLRL",
+            "colors": "FRFRLR",
             "pattern": "010131",
             "equalityPattern": "010121",
             "directedRelations": [
@@ -9130,11 +8860,11 @@
           ]
         },
         {
-          "auf": "U'",
-          "setup": "M2 U' M' U2 M U' M2 U'",
+          "auf": "U",
+          "setup": "R2 U R U R' U' R' U' R' U R' U",
           "visiblePattern": "020111",
           "features": {
-            "colors": "LRLFFF",
+            "colors": "RLRBBB",
             "pattern": "020111",
             "equalityPattern": "010222",
             "directedRelations": [
@@ -9230,7 +8960,7 @@
             },
             {
               "caseId": "pll-f",
-              "matchedAuf": "U2",
+              "matchedAuf": "U'",
               "knownConfusion": false,
               "score": 39,
               "equalPairDifferences": 1,
@@ -9263,6 +8993,276 @@
               "reason": "Nearest measured visible configuration. F: headlights with opposite-color edge; R: headlights with opposite-color edge. Compared with the question: 0 headlight, 1 full-bar, 2 adjacent-block and 2 opposite-color-pair differences."
             }
           ]
+        },
+        {
+          "auf": "U2",
+          "setup": "R2 U R U R' U' R' U' R' U R' U2",
+          "visiblePattern": "000121",
+          "features": {
+            "colors": "BBBLFL",
+            "pattern": "000121",
+            "equalityPattern": "000121",
+            "directedRelations": [
+              0,
+              0,
+              1,
+              2,
+              1,
+              0,
+              1,
+              2,
+              1,
+              1,
+              2,
+              1,
+              1,
+              0,
+              3
+            ],
+            "sameColorPairs": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false
+            ],
+            "oppositeColorPairs": [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "headlights": [
+              true,
+              true
+            ],
+            "bars": [
+              true,
+              false
+            ],
+            "blocks": [
+              true,
+              true,
+              false,
+              false
+            ],
+            "description": "F: full bar; R: headlights with adjacent-color edge"
+          },
+          "answerIds": [
+            "pll-ua",
+            "pll-ub",
+            "pll-f",
+            "pll-jb"
+          ],
+          "distractors": [
+            {
+              "caseId": "pll-ub",
+              "matchedAuf": "",
+              "knownConfusion": false,
+              "score": 16,
+              "equalPairDifferences": 0,
+              "oppositePairDifferences": 5,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 0,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "000131",
+              "matchedDescription": "F: full bar; R: headlights with opposite-color edge",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: full bar; R: headlights with opposite-color edge. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 5 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-f",
+              "matchedAuf": "",
+              "knownConfusion": false,
+              "score": 45,
+              "equalPairDifferences": 1,
+              "oppositePairDifferences": 7,
+              "headlightDifferences": 1,
+              "barDifferences": 0,
+              "blockDifferences": 0,
+              "colorDifferences": 2,
+              "relationDifferences": 8,
+              "matchedPattern": "000132",
+              "matchedDescription": "F: full bar; R: three different colors",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: full bar; R: three different colors. Compared with the question: 1 headlight, 0 full-bar, 0 adjacent-block and 7 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-jb",
+              "matchedAuf": "U'",
+              "knownConfusion": false,
+              "score": 51,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 1,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "000122",
+              "matchedDescription": "F: full bar; R: right two-sticker block",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: full bar; R: right two-sticker block. Compared with the question: 1 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
+            }
+          ]
+        },
+        {
+          "auf": "U'",
+          "setup": "R2 U R U R' U' R' U' R' U R' U'",
+          "visiblePattern": "010121",
+          "features": {
+            "colors": "LFLFRF",
+            "pattern": "010121",
+            "equalityPattern": "010121",
+            "directedRelations": [
+              1,
+              0,
+              1,
+              2,
+              1,
+              3,
+              0,
+              1,
+              0,
+              1,
+              2,
+              1,
+              1,
+              0,
+              3
+            ],
+            "sameColorPairs": [
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false
+            ],
+            "oppositeColorPairs": [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "headlights": [
+              true,
+              true
+            ],
+            "bars": [
+              false,
+              false
+            ],
+            "blocks": [
+              false,
+              false,
+              false,
+              false
+            ],
+            "description": "F: headlights with adjacent-color edge; R: headlights with adjacent-color edge"
+          },
+          "answerIds": [
+            "pll-ua",
+            "pll-z",
+            "pll-aa",
+            "pll-h"
+          ],
+          "distractors": [
+            {
+              "caseId": "pll-z",
+              "matchedAuf": "",
+              "knownConfusion": true,
+              "score": 28,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 2,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 0,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "010101",
+              "matchedDescription": "F: headlights with adjacent-color edge; R: headlights with adjacent-color edge",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: headlights with adjacent-color edge; R: headlights with adjacent-color edge. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 2 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-aa",
+              "matchedAuf": "",
+              "knownConfusion": false,
+              "score": 39,
+              "equalPairDifferences": 1,
+              "oppositePairDifferences": 4,
+              "headlightDifferences": 1,
+              "barDifferences": 0,
+              "blockDifferences": 0,
+              "colorDifferences": 5,
+              "relationDifferences": 5,
+              "matchedPattern": "021232",
+              "matchedDescription": "F: three different colors; R: headlights with adjacent-color edge",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: three different colors; R: headlights with adjacent-color edge. Compared with the question: 1 headlight, 0 full-bar, 0 adjacent-block and 4 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-h",
+              "matchedAuf": "",
+              "knownConfusion": false,
+              "score": 40,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 6,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 0,
+              "colorDifferences": 2,
+              "relationDifferences": 8,
+              "matchedPattern": "020131",
+              "matchedDescription": "F: headlights with opposite-color edge; R: headlights with opposite-color edge",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: headlights with opposite-color edge; R: headlights with opposite-color edge. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 6 opposite-color-pair differences."
+            }
+          ]
         }
       ]
     },
@@ -9271,7 +9271,7 @@
       "views": [
         {
           "auf": "",
-          "setup": "M2 U M' U2 M U M2",
+          "setup": "R2 U' R' U' R U R U R U' R",
           "visiblePattern": "000131",
           "features": {
             "colors": "FFFRLR",
@@ -9353,7 +9353,7 @@
           "distractors": [
             {
               "caseId": "pll-ua",
-              "matchedAuf": "",
+              "matchedAuf": "U2",
               "knownConfusion": false,
               "score": 16,
               "equalPairDifferences": 0,
@@ -9370,7 +9370,7 @@
             },
             {
               "caseId": "pll-f",
-              "matchedAuf": "U'",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 35,
               "equalPairDifferences": 1,
@@ -9387,7 +9387,7 @@
             },
             {
               "caseId": "pll-ja",
-              "matchedAuf": "",
+              "matchedAuf": "U'",
               "knownConfusion": false,
               "score": 60,
               "equalPairDifferences": 2,
@@ -9406,7 +9406,7 @@
         },
         {
           "auf": "U",
-          "setup": "M2 U M' U2 M U M2 U",
+          "setup": "R2 U' R' U' R U R U R U' R U",
           "visiblePattern": "020101",
           "features": {
             "colors": "RLRBRB",
@@ -9541,7 +9541,7 @@
         },
         {
           "auf": "U2",
-          "setup": "M2 U M' U2 M U M2 U2",
+          "setup": "R2 U' R' U' R U R U R U' R U2",
           "visiblePattern": "030101",
           "features": {
             "colors": "BRBLBL",
@@ -9640,7 +9640,7 @@
             },
             {
               "caseId": "pll-ab",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 35,
               "equalPairDifferences": 1,
@@ -9676,7 +9676,7 @@
         },
         {
           "auf": "U'",
-          "setup": "M2 U M' U2 M U M2 U'",
+          "setup": "R2 U' R' U' R U R U R U' R U'",
           "visiblePattern": "030111",
           "features": {
             "colors": "LBLFFF",
@@ -9758,7 +9758,7 @@
           "distractors": [
             {
               "caseId": "pll-ua",
-              "matchedAuf": "U'",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 16,
               "equalPairDifferences": 0,
@@ -9775,7 +9775,7 @@
             },
             {
               "caseId": "pll-f",
-              "matchedAuf": "U2",
+              "matchedAuf": "U'",
               "knownConfusion": false,
               "score": 47,
               "equalPairDifferences": 1,
@@ -9792,7 +9792,7 @@
             },
             {
               "caseId": "pll-ja",
-              "matchedAuf": "U'",
+              "matchedAuf": "U2",
               "knownConfusion": false,
               "score": 55,
               "equalPairDifferences": 2,
@@ -9816,145 +9816,10 @@
       "views": [
         {
           "auf": "",
-          "setup": "D2 R' U R D' R2 U' R' U R' U R' D' R U2 R'",
-          "visiblePattern": "002321",
-          "features": {
-            "colors": "FFBLBR",
-            "pattern": "002321",
-            "equalityPattern": "001213",
-            "directedRelations": [
-              0,
-              2,
-              3,
-              2,
-              1,
-              2,
-              3,
-              2,
-              1,
-              1,
-              0,
-              3,
-              3,
-              2,
-              3
-            ],
-            "sameColorPairs": [
-              true,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              false,
-              true,
-              false,
-              false,
-              false,
-              false
-            ],
-            "oppositeColorPairs": [
-              false,
-              true,
-              false,
-              true,
-              false,
-              true,
-              false,
-              true,
-              false,
-              false,
-              false,
-              false,
-              false,
-              true,
-              false
-            ],
-            "headlights": [
-              false,
-              false
-            ],
-            "bars": [
-              false,
-              false
-            ],
-            "blocks": [
-              true,
-              false,
-              false,
-              false
-            ],
-            "description": "F: left two-sticker block; R: three different colors"
-          },
-          "answerIds": [
-            "pll-v",
-            "pll-gd",
-            "pll-e",
-            "pll-nb"
-          ],
-          "distractors": [
-            {
-              "caseId": "pll-gd",
-              "matchedAuf": "U",
-              "knownConfusion": false,
-              "score": 30,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 3,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 0,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "002320",
-              "matchedDescription": "F: left two-sticker block; R: three different colors",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 3 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-e",
-              "matchedAuf": "",
-              "knownConfusion": false,
-              "score": 39,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 3,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "012321",
-              "matchedDescription": "F: three different colors; R: three different colors",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: three different colors; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
-            },
-            {
-              "caseId": "pll-nb",
-              "matchedAuf": "",
-              "knownConfusion": false,
-              "score": 39,
-              "equalPairDifferences": 2,
-              "oppositePairDifferences": 3,
-              "headlightDifferences": 0,
-              "barDifferences": 0,
-              "blockDifferences": 1,
-              "colorDifferences": 1,
-              "relationDifferences": 5,
-              "matchedPattern": "002331",
-              "matchedDescription": "F: left two-sticker block; R: left two-sticker block",
-              "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
-            }
-          ]
-        },
-        {
-          "auf": "U",
-          "setup": "D2 R' U R D' R2 U' R' U R' U R' D' R U2 R' U",
+          "setup": "F' U F' U' R' F' R2 U' R' U R' F R F",
           "visiblePattern": "032321",
           "features": {
-            "colors": "LBRBRF",
+            "colors": "BRFRFL",
             "pattern": "032321",
             "equalityPattern": "012123",
             "directedRelations": [
@@ -10033,7 +9898,7 @@
           "distractors": [
             {
               "caseId": "pll-f",
-              "matchedAuf": "U",
+              "matchedAuf": "U2",
               "knownConfusion": false,
               "score": 23,
               "equalPairDifferences": 1,
@@ -10085,11 +9950,11 @@
           ]
         },
         {
-          "auf": "U2",
-          "setup": "D2 R' U R D' R2 U' R' U R' U R' D' R U2 R' U2",
+          "auf": "U",
+          "setup": "F' U F' U' R' F' R2 U' R' U R' F R F U",
           "visiblePattern": "032311",
           "features": {
-            "colors": "BRFRLL",
+            "colors": "RFLFBB",
             "pattern": "032311",
             "equalityPattern": "012133",
             "directedRelations": [
@@ -10220,11 +10085,11 @@
           ]
         },
         {
-          "auf": "U'",
-          "setup": "D2 R' U R D' R2 U' R' U R' U R' D' R U2 R' U'",
+          "auf": "U2",
+          "setup": "F' U F' U' R' F' R2 U' R' U R' F R F U2",
           "visiblePattern": "022331",
           "features": {
-            "colors": "RLLFFB",
+            "colors": "FBBLLR",
             "pattern": "022331",
             "equalityPattern": "011223",
             "directedRelations": [
@@ -10303,7 +10168,7 @@
           "distractors": [
             {
               "caseId": "pll-ab",
-              "matchedAuf": "U'",
+              "matchedAuf": "U2",
               "knownConfusion": false,
               "score": 23,
               "equalPairDifferences": 1,
@@ -10320,7 +10185,7 @@
             },
             {
               "caseId": "pll-aa",
-              "matchedAuf": "U'",
+              "matchedAuf": "U2",
               "knownConfusion": false,
               "score": 27,
               "equalPairDifferences": 1,
@@ -10353,6 +10218,141 @@
               "reason": "Nearest measured visible configuration. F: right two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
             }
           ]
+        },
+        {
+          "auf": "U'",
+          "setup": "F' U F' U' R' F' R2 U' R' U R' F R F U'",
+          "visiblePattern": "002321",
+          "features": {
+            "colors": "LLRBRF",
+            "pattern": "002321",
+            "equalityPattern": "001213",
+            "directedRelations": [
+              0,
+              2,
+              3,
+              2,
+              1,
+              2,
+              3,
+              2,
+              1,
+              1,
+              0,
+              3,
+              3,
+              2,
+              3
+            ],
+            "sameColorPairs": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "oppositeColorPairs": [
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false
+            ],
+            "headlights": [
+              false,
+              false
+            ],
+            "bars": [
+              false,
+              false
+            ],
+            "blocks": [
+              true,
+              false,
+              false,
+              false
+            ],
+            "description": "F: left two-sticker block; R: three different colors"
+          },
+          "answerIds": [
+            "pll-v",
+            "pll-gd",
+            "pll-e",
+            "pll-nb"
+          ],
+          "distractors": [
+            {
+              "caseId": "pll-gd",
+              "matchedAuf": "U",
+              "knownConfusion": false,
+              "score": 30,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 0,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "002320",
+              "matchedDescription": "F: left two-sticker block; R: three different colors",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 0 adjacent-block and 3 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-e",
+              "matchedAuf": "",
+              "knownConfusion": false,
+              "score": 39,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "012321",
+              "matchedDescription": "F: three different colors; R: three different colors",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: three different colors; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
+            },
+            {
+              "caseId": "pll-nb",
+              "matchedAuf": "",
+              "knownConfusion": false,
+              "score": 39,
+              "equalPairDifferences": 2,
+              "oppositePairDifferences": 3,
+              "headlightDifferences": 0,
+              "barDifferences": 0,
+              "blockDifferences": 1,
+              "colorDifferences": 1,
+              "relationDifferences": 5,
+              "matchedPattern": "002331",
+              "matchedDescription": "F: left two-sticker block; R: left two-sticker block",
+              "role": "visual-neighbor",
+              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: left two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
+            }
+          ]
         }
       ]
     },
@@ -10361,7 +10361,7 @@
       "views": [
         {
           "auf": "",
-          "setup": "F R' F' R U R U' R' F R U' R' U R U R' F'",
+          "setup": "R2 U' R F' R' U R U F U' F' U' F R",
           "visiblePattern": "002311",
           "features": {
             "colors": "FFBLRR",
@@ -10443,7 +10443,7 @@
           "distractors": [
             {
               "caseId": "pll-v",
-              "matchedAuf": "",
+              "matchedAuf": "U",
               "knownConfusion": false,
               "score": 39,
               "equalPairDifferences": 2,
@@ -10453,14 +10453,14 @@
               "blockDifferences": 1,
               "colorDifferences": 1,
               "relationDifferences": 5,
-              "matchedPattern": "002321",
-              "matchedDescription": "F: left two-sticker block; R: three different colors",
+              "matchedPattern": "032311",
+              "matchedDescription": "F: three different colors; R: right two-sticker block",
               "role": "visual-neighbor",
-              "reason": "Nearest measured visible configuration. F: left two-sticker block; R: three different colors. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
+              "reason": "Nearest measured visible configuration. F: three different colors; R: right two-sticker block. Compared with the question: 0 headlight, 0 full-bar, 1 adjacent-block and 3 opposite-color-pair differences."
             },
             {
               "caseId": "pll-aa",
-              "matchedAuf": "",
+              "matchedAuf": "U'",
               "knownConfusion": false,
               "score": 46,
               "equalPairDifferences": 3,
@@ -10496,7 +10496,7 @@
         },
         {
           "auf": "U",
-          "setup": "F R' F' R U R U' R' F R U' R' U R U R' F' U",
+          "setup": "R2 U' R F' R' U R U F U' F' U' F R U",
           "visiblePattern": "022301",
           "features": {
             "colors": "LRRBLF",
@@ -10631,7 +10631,7 @@
         },
         {
           "auf": "U2",
-          "setup": "F R' F' R U R U' R' F R U' R' U R U R' F' U2",
+          "setup": "R2 U' R F' R' U R U F U' F' U' F R U2",
           "visiblePattern": "012301",
           "features": {
             "colors": "BLFRBL",
@@ -10747,7 +10747,7 @@
             },
             {
               "caseId": "pll-v",
-              "matchedAuf": "U",
+              "matchedAuf": "",
               "knownConfusion": false,
               "score": 54,
               "equalPairDifferences": 4,
@@ -10766,7 +10766,7 @@
         },
         {
           "auf": "U'",
-          "setup": "F R' F' R U R U' R' F R U' R' U R U R' F' U'",
+          "setup": "R2 U' R F' R' U R U F U' F' U' F R U'",
           "visiblePattern": "012331",
           "features": {
             "colors": "RBLFFB",
@@ -10906,7 +10906,7 @@
       "views": [
         {
           "auf": "",
-          "setup": "M U2 M2 U2 M U' M2 U' M2",
+          "setup": "R' U' R2 U R U R' U' R U R U' R U' R'",
           "visiblePattern": "010101",
           "features": {
             "colors": "BLBLBL",
@@ -10988,7 +10988,7 @@
           "distractors": [
             {
               "caseId": "pll-ua",
-              "matchedAuf": "U",
+              "matchedAuf": "U'",
               "knownConfusion": true,
               "score": 28,
               "equalPairDifferences": 2,
@@ -11041,7 +11041,7 @@
         },
         {
           "auf": "U",
-          "setup": "M U2 M2 U2 M U' M2 U' M2 U",
+          "setup": "R' U' R2 U R U R' U' R U R U' R U' R' U",
           "visiblePattern": "030121",
           "features": {
             "colors": "LBLFRF",
@@ -11140,7 +11140,7 @@
             },
             {
               "caseId": "pll-ua",
-              "matchedAuf": "U",
+              "matchedAuf": "U'",
               "knownConfusion": true,
               "score": 28,
               "equalPairDifferences": 2,
@@ -11176,7 +11176,7 @@
         },
         {
           "auf": "U2",
-          "setup": "M U2 M2 U2 M U' M2 U' M2 U2",
+          "setup": "R' U' R2 U R U R' U' R U R U' R U' R' U2",
           "visiblePattern": "010101",
           "features": {
             "colors": "FRFRFR",
@@ -11258,7 +11258,7 @@
           "distractors": [
             {
               "caseId": "pll-ua",
-              "matchedAuf": "U",
+              "matchedAuf": "U'",
               "knownConfusion": true,
               "score": 28,
               "equalPairDifferences": 2,
@@ -11311,7 +11311,7 @@
         },
         {
           "auf": "U'",
-          "setup": "M U2 M2 U2 M U' M2 U' M2 U'",
+          "setup": "R' U' R2 U R U R' U' R U R U' R U' R' U'",
           "visiblePattern": "030121",
           "features": {
             "colors": "RFRBLB",
@@ -11410,7 +11410,7 @@
             },
             {
               "caseId": "pll-ua",
-              "matchedAuf": "U",
+              "matchedAuf": "U'",
               "knownConfusion": true,
               "score": 28,
               "equalPairDifferences": 2,

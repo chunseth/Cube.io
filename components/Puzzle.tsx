@@ -22,7 +22,13 @@ export function EventIcon({
   if (!icon)
     return (
       <Ionicons
-        name={event === "oll" ? "layers-outline" : "swap-horizontal"}
+        name={
+          event === "zbll"
+            ? "cube-outline"
+            : event === "oll"
+              ? "layers-outline"
+              : "swap-horizontal"
+        }
         size={size}
         color={tint}
       />
@@ -77,7 +83,7 @@ export function EventPicker({
             style={({ pressed }) => [
               ui.chip,
               {
-                width: trainer(id) ? "48%" : wide ? "15.5%" : "31.6%",
+                width: wide && !trainer(id) ? "15.5%" : "31.6%",
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 6,

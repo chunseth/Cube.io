@@ -52,8 +52,27 @@ export function scrambleText(solve: Solve) {
     : solve.scramble;
 }
 
-// WCA E2c and 12a. Cube.js uses lowercase letters for wide turns,
-// whereas a lowercase face letter alone in an FMC submission is a face turn.
+// Preserve existing lowercase wide moves when editing with caps back on.
+export function capitalizeMoves(previous: string, value: string) {
+  let start = 0;
+  while (start < previous.length && previous[start] === value[start]) start++;
+  let end = value.length;
+  let oldEnd = previous.length;
+  while (
+    end > start &&
+    oldEnd > start &&
+    value[end - 1] === previous[oldEnd - 1]
+  ) {
+    end--;
+    oldEnd--;
+  }
+  return (
+    value.slice(0, start) +
+    value.slice(start, end).toUpperCase() +
+    value.slice(end)
+  );
+}
+
 export function readSolution(text: string) {
   const input = text
     .replace(/[’‘′]/g, "'")
@@ -83,7 +102,9 @@ export function readSolution(text: string) {
       if (/[xyz]/i.test(face)) return face.toLowerCase() + suffix;
       moves++;
       return (
-        (/w/i.test(token) ? face.toLowerCase() : face.toUpperCase()) + suffix
+        (/w/i.test(token) || /[urfdlb]/.test(face)
+          ? face.toLowerCase()
+          : face.toUpperCase()) + suffix
       );
     })
     .join(" ");

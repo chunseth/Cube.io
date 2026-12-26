@@ -122,6 +122,33 @@ test("all catalog animations begin with canonical centers and their intended las
   assert.ok(rotations > 0);
 });
 
+test("every OLL and PLL playback starts at the displayed angle and finishes upright", () => {
+  const { solutionAlignment } = require("../.test-build/domain/lastLayer");
+  for (const c of require("../content/cases.json")) {
+    const visible = (state) =>
+      c.type === "OLL" ? state.replace(/[^U]/g, "-") : state;
+    const diagram = visible(new Cube().move(c.setup).asString());
+    for (const moves of c.algorithms) {
+      const { before, restore, after } = solutionAlignment(
+        c.setup,
+        moves,
+        c.type,
+      );
+      const sequence = [before, moves, restore, after]
+        .filter(Boolean)
+        .join(" ");
+      const rig = animationRig(sequence, c.type);
+      const label = c.id + ": " + sequence;
+      assert.equal(visible(stickerState(rig.frames[0])), diagram, label);
+      assert.equal(
+        stickerState(rig.returnFrames.at(-1)),
+        new Cube().asString(),
+        label,
+      );
+    }
+  }
+});
+
 test("unrestored x and z rotations preserve a valid PLL starting state", () => {
   const { caseSignature } = require("../.test-build/domain/lastLayer");
   const c = require("../content/cases.json").find((c) => c.id === "pll-t");
@@ -177,4 +204,25 @@ test("presentation return undoes net x rotations without adding algorithm moves"
         );
     }
   }
+});
+
+test("all ZBLL previews start at the exact diagram and end solved", () => {
+  const catalog = require("../content/zbll.json");
+  const audit = require("../content/zbll-verification.json");
+  const solved = new Cube().asString();
+  for (const family of catalog)
+    for (const g of family.groups)
+      for (const c of g.cases) {
+        const diagram = new Cube().move(c.setup).asString();
+        for (const { before, moves, after } of audit.audit.find(
+          (r) => r.caseId === c.id,
+        ).results) {
+          const rig = animationRig(
+            [before, moves, after].filter(Boolean).join(" "),
+            "ZBLL",
+          );
+          assert.equal(stickerState(rig.frames[0]), diagram, c.id);
+          assert.equal(stickerState(rig.frames.at(-1)), solved, c.id);
+        }
+      }
 });

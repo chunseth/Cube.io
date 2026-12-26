@@ -70,7 +70,7 @@ test("existing SQLite data migrates, comments survive restart, and solves move i
     store = await repository.loadStore();
     assert.deepEqual(
       store.sessions.map((s) => s.id),
-      ["oll-practice", "pll-practice", "main"],
+      ["oll-practice", "pll-practice", "main", "zbll-practice"],
     );
     assert.equal(store.activeSessionId, "oll-practice");
     const draft = {

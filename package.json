@@ -1,6 +1,6 @@
 {
-  "name": "cube-io",
-  "version": "1.3.0",
+  "name": "cubing-io",
+  "version": "2.0.1",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -18,6 +18,7 @@
     "test": "tsc --ignoreConfig --rootDir . --outDir .test-build --noEmit false --module node16 --moduleResolution node16 --resolveJsonModule --target es2020 --esModuleInterop --skipLibCheck domain/models.ts domain/statistics/index.ts domain/timer/engine.ts domain/progress.ts domain/cubeProjection.ts domain/algorithmAnimation.ts domain/content.ts domain/caseDiagram.ts domain/catalog.ts domain/lastLayer.ts domain/ollRecognition.ts domain/pllRecognition.ts domain/recognition.ts database/schema.ts && node --test tests/*.cjs",
     "format": "prettier --write app components database domain content tests README.md app.json package.json tsconfig.json",
     "catalog:build": "node scripts/build-case-catalog.cjs && node scripts/build-case-images.cjs && node scripts/build-oll-quiz-audit.cjs && node scripts/build-pll-quiz-audit.cjs",
+    "catalog:zbll": "node scripts/build-zbll.cjs",
     "catalog:fetch": "node scripts/fetch-case-sources.cjs",
     "postinstall": "node scripts/build-puzzles.mjs"
   },
@@ -65,7 +66,7 @@
     "prettier": "^3.9.10",
     "typescript": "~6.0.3"
   },
-  "description": "Cube.io — offline cube timer and trainer for iOS and iPadOS, with responsive iPhone and iPad layouts.",
+  "description": "Cubing.io — offline cube timer and trainer for iOS and iPadOS, with responsive iPhone and iPad layouts.",
   "keywords": [
     "ios",
     "ipados",

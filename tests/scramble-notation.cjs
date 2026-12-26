@@ -70,17 +70,42 @@ test("wide turn notation preserves the original cube state, including blind orie
     assert.equal(formatScramble(event, "3Fw' Rw 3Uw2"), "3Fw' Rw 3Uw2");
 });
 
-test("Megaminx uses single faces with the same pattern up to final grip", async () => {
-  const { formatScramble } = await import("../scripts/scramble-filter.mjs");
+test("Megaminx preserves seven WCA rows and parses for preview", async () => {
+  const { practiceScramble } = await import("../scripts/scramble-filter.mjs");
   const { puzzles } = await import("cubing/puzzles");
+  const text = await practiceScramble("minx");
+  const rows = text.split("\n");
+  assert.equal(rows.length, 7);
+  for (const row of rows)
+    assert.match(row, /^(?:R(?:\+\+|--) D(?:\+\+|--) ){5}U'?$/);
   const kp = await puzzles.megaminx.kpuzzle();
-  const sample = "R++ D-- R-- D++ R-- D-- U'\nR++ D++ R-- D-- U";
-  const text = formatScramble("minx", sample);
-  assert.doesNotMatch(text, /[+-]/);
-  const rotations = "Lv2' Uv2 Lv2 Uv2' Lv2 Uv2 Lv2' Uv2' Lv2 Uv2";
-  assert.ok(
-    kp
-      .algToTransformation(sample)
-      .isIdentical(kp.algToTransformation(text + " " + rotations)),
+  kp.defaultPattern().applyAlg(text);
+});
+
+test("blind events consume standard scrambles and keep one in reserve", async () => {
+  const { receive, nextPuzzleScramble } = require("../scripts/load-domain.cjs")(
+    "scrambles/bridge",
   );
+  const requests = [];
+  const post = (request) => requests.push(request);
+  receive({ ready: true }, post);
+  for (const size of ["333", "444", "555"]) {
+    const current = nextPuzzleScramble(size + "bf");
+    assert.deepEqual(
+      requests.map((r) => r.event),
+      [size, size],
+    );
+    receive({ ...requests.shift(), value: "R U" }, post);
+    assert.equal(await current, "R U");
+    receive({ ...requests.shift(), value: "F U" }, post);
+    assert.equal(
+      await nextPuzzleScramble(size === "333" ? "333mbf" : size),
+      "F U",
+    );
+    assert.deepEqual(
+      requests.map((r) => r.event),
+      [size],
+    );
+    receive({ ...requests.shift(), value: "D B" }, post);
+  }
 });

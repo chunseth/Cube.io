@@ -27,11 +27,18 @@ import { scoredEvent } from "../domain/eventMilestones";
 import { EventIcon } from "./Puzzle";
 import { Ionicons } from "@expo/vector-icons";
 
+const bannerTop = 12;
 const BannerContext = createContext<{
   banner?: Banner;
   paused: boolean;
   dismiss: (id: string) => void;
-}>({ paused: false, dismiss: () => {} });
+  bottom: number;
+  setHeight: (height: number) => void;
+}>({ paused: false, dismiss: () => {}, bottom: 0, setHeight: () => {} });
+
+export function useBannerBottom() {
+  return useContext(BannerContext).bottom;
+}
 
 export function AchievementProvider({
   children,
@@ -42,8 +49,12 @@ export function AchievementProvider({
   paused: boolean;
   dismiss: (id: string) => void;
 }) {
+  const [height, setHeight] = useState(0);
+  const bottom = value.banner && !value.paused ? bannerTop + height : 0;
   return (
-    <BannerContext.Provider value={value}>{children}</BannerContext.Provider>
+    <BannerContext.Provider value={{ ...value, bottom, setHeight }}>
+      {children}
+    </BannerContext.Provider>
   );
 }
 
@@ -69,8 +80,12 @@ function useReducedMotion() {
 }
 
 // Sheets host the same banner inside their native modal so it stays visible there.
-export function AchievementBanner() {
-  const { banner, paused, dismiss } = useContext(BannerContext);
+export function AchievementBanner({
+  reserveSpace = false,
+}: {
+  reserveSpace?: boolean;
+}) {
+  const { banner, paused, dismiss, setHeight } = useContext(BannerContext);
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const y = useRef(new Animated.Value(-8)).current;
@@ -107,10 +122,13 @@ export function AchievementBanner() {
   return (
     <View
       pointerEvents="box-none"
+      onLayout={
+        reserveSpace ? (e) => setHeight(e.nativeEvent.layout.height) : undefined
+      }
       style={{
         position: "absolute",
         // Absolute children do not inherit the host's safe-area padding.
-        top: insets.top + 12,
+        top: insets.top + bannerTop,
         left: insets.left + 16,
         right: insets.right + 16,
         zIndex: 100,

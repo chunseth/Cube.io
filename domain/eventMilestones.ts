@@ -1,4 +1,4 @@
-import { benchmarks, snapshot } from "../content/eventBenchmarks.json";
+import { benchmarks } from "../content/eventBenchmarks.json";
 import { EventId, trainer } from "./events";
 import { Solve } from "./models";
 import { formatTime } from "./statistics";
@@ -27,24 +27,39 @@ export type Goal = {
 export const windowLabel = (n: number) =>
   n === 1 ? "single" : n === 3 ? "mo3" : `ao${n}`;
 function benchmarkFor(event: EventId, window: number) {
+  if (event === "zbll") return { goals: [], world: null };
   if (event === "oll" || event === "pll")
     return { goals: training[event], world: null };
   if (event === "333mbf") return benchmarks["333mbf"].single;
-  return (event === "fto" ? fto : benchmarks[event])[
-    window === 1 ? "single" : "average"
-  ];
+  const source = event === "fto" ? fto : benchmarks[event];
+  if (window === 1) return source.single;
+  if (window !== 12 && window !== 100) return source.average;
+
+  // Estimate sustained pace from the event's single-to-average spread.
+  // Cap the adjustment for events with unusually fast lucky singles.
+  const { goals, world } = source.average;
+  const spread = Math.min(0.3, (world - source.single.world) / world);
+  const factor = 1 + spread * (window === 12 ? 1 / 3 : 2 / 3);
+  const adjust = (seconds: number) => Math.round(seconds * factor * 100) / 100;
+  const steps = goals.map((seconds) => {
+    const precision = seconds >= 40 ? 1 : 10;
+    return Math.round(seconds * factor * precision) / precision;
+  });
+  return { goals: steps, world: adjust(world) };
 }
 
 export function benchmarkNote(event: EventId, window: number) {
   if (trainer(event))
     return "Execution goals use CubeSkills’ estimated CFOP splits.";
+  if (window === 12 || window === 100)
+    return "These practice targets estimate sustained pace from the event’s single and average cutoffs.";
   const ranked = window === 1 || window === roundSize(event);
   if (!ranked) return "This practice window uses the event’s average targets.";
   if (event === "fto")
     return "The final target matches the 10th result in the unofficial Cubing Contests rankings.";
   const values = benchmarkFor(event, window);
   if (!("rank" in values)) return "";
-  return `The final target uses the top ${values.rank} cutoff for WCA personal bests on ${snapshot.slice(0, 10)}.`;
+  return `The final target uses the top ${values.rank} worldwide cutoff for WCA PB's`;
 }
 
 export function goalsFor(event: EventId, window: number): Goal[] {

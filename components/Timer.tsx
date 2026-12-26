@@ -6,8 +6,16 @@ import {
   usesInspection,
   successfulSolves,
 } from "../domain/events";
+import {
+  zbllHint,
+  identifyZbll,
+  TrainingItem,
+  zbllDeck,
+  zbllPracticeSet,
+  zbllExecutions,
+} from "../domain/zbllTraining";
 import { bestAverageRecord } from "../domain/progress";
-import { puzzleRequest } from "../domain/scrambles/bridge";
+import { nextPuzzleScramble } from "../domain/scrambles/bridge";
 import { PuzzlePreview, EventIcon } from "./Puzzle";
 import {
   CubePicker,
@@ -28,7 +36,7 @@ import {
   Platform,
   AppState,
   ScrollView,
-  useWindowDimensions,
+  type LayoutRectangle,
   Pressable,
   Text,
   TextInput,
@@ -71,17 +79,19 @@ import {
   knownPracticeSetup,
 } from "../domain/content";
 import { Button, Sheet } from "./common";
+import { useResponsiveLayout } from "./responsive";
 import { useDeleteSolve } from "./useDeleteSolve";
 
 import { color, ui } from "./theme";
 import { RecordScroll } from "../domain/achievements";
-import { RecordTicker } from "./Achievements";
+import { RecordTicker, useBannerBottom } from "./Achievements";
 import type { Step } from "../domain/tutorial";
 type Props = {
+  viewport: LayoutRectangle | undefined;
   guide?: { step: Step; phase: (p: TimerPhase) => void; swiped: () => void };
   store: Store;
   update: (fn: (s: Store) => Store) => void;
-  training?: Case;
+  training?: TrainingItem;
   dailyDate?: string;
   caseStats?: boolean;
   onExit: () => void;
@@ -91,6 +101,7 @@ type Props = {
   onRecordComplete?: (id: string) => void;
   onSettings: () => void;
   onLevels?: () => void;
+  onZbllTrainer?: () => void;
   blocked?: boolean;
 };
 // A trip to Session or Progress should not invalidate a scramble in hand.
@@ -99,6 +110,41 @@ const pendingScrambles = new WeakMap<
   Store["sessions"][number],
   { moves: string; learned: string[]; cases: Case[] }
 >();
+const headerHeight = 56;
+function ZbllHint({
+  scramble,
+  selected,
+  order,
+}: {
+  scramble: string;
+  selected: Store["selected"];
+  order?: Store["solutionOrder"];
+}) {
+  const [show, setShow] = useState(false);
+  const hint = zbllHint(scramble, selected, order);
+  if (!hint) return null;
+  if (!show)
+    return (
+      <Button title="Show case and solution" onPress={() => setShow(true)} />
+    );
+  return (
+    <View style={{ marginTop: 12 }}>
+      <Text style={ui.label}>ZBLL {hint.name} · SOLUTION</Text>
+      <Text selectable style={[ui.text, { lineHeight: 25, fontSize: 16 }]}>
+        {hint.before && (
+          <Text style={{ color: color.accent }}>{hint.before} </Text>
+        )}
+        {hint.moves}
+        {hint.after && (
+          <Text style={{ color: color.accent }}> {hint.after}</Text>
+        )}
+      </Text>
+      <Text style={[ui.subtitle, { marginTop: 8 }]}>
+        Blue moves align the case or finish the solve.
+      </Text>
+    </View>
+  );
+}
 function Awake() {
   // Web browsers may deny the wake lock before the user switches tabs.
   useKeepAwake(undefined, {
@@ -107,6 +153,7 @@ function Awake() {
   return null;
 }
 export function Timer({
+  viewport: measuredViewport,
   guide,
   store,
   update,
@@ -120,17 +167,16 @@ export function Timer({
   onRecordComplete,
   onSettings,
   onLevels,
+  onZbllTrainer,
   blocked,
 }: Props) {
-  const { height: windowHeight } = useWindowDimensions();
-  const [viewport, setViewport] = useState({
-    width: 390,
+  const { width, windowHeight } = useResponsiveLayout();
+  const bannerBottom = useBannerBottom();
+  const viewport = measuredViewport ?? {
+    width,
     height: windowHeight - 140,
-  });
+  };
   const landscape = viewport.width > viewport.height * 1.35;
-  const panelHeight = landscape
-    ? Math.max(78, Math.min(160, (viewport.height - 92) / 2))
-    : Math.min(180, Math.max(108, viewport.height * 0.23));
   const [cubeWidth, setCubeWidth] = useState(180);
   const session =
     store.sessions.find(
@@ -158,13 +204,37 @@ export function Timer({
     [session.id, update],
   );
   const batch = useScrambleSet(multi, session.draft, changeDraft);
-  const practiceType = training ? null : trainer(event);
+  const sessionTrainer = trainer(event);
+  const practiceType =
+    training || sessionTrainer === "ZBLL" ? null : sessionTrainer;
+  const zbll = useMemo(
+    () =>
+      training?.type === "ZBLL"
+        ? training
+        : event === "zbll"
+          ? zbllPracticeSet(prefs.zbllSet, store.learned, prefs.zbllLearnedOnly)
+          : undefined,
+    [training, event, prefs.zbllSet, prefs.zbllLearnedOnly, store.learned],
+  );
+  const emptyZbll = zbll?.cases.length === 0;
+  const nextZbll = useMemo(() => zbll && zbllDeck(zbll), [zbll, session.id]);
   const inspect = prefs.inspection && !training && usesInspection(event);
   const compactGuide = !!guide && viewport.height < 425;
   const panelCount = compactGuide
     ? 0
     : Number(!fmc && !prefs.hidePreview) + Number(!prefs.hideStats);
   const room = landscape && panelCount > 0;
+  // Reserve the ticker's 44px line and 8px gap below any notification.
+  const stackTop = Math.max(56, bannerBottom + 60);
+  const panelGap = 12;
+  const stackSpace = viewport.height - stackTop - 16;
+  const panelHeight = room
+    ? Math.max(
+        0,
+        Math.min(160, (stackSpace - panelGap * (panelCount - 1)) / panelCount),
+      )
+    : Math.min(180, Math.max(108, viewport.height * 0.23));
+  const stackHeight = panelHeight * panelCount + panelGap * (panelCount - 1);
   const [phase, setPhase] = useState<TimerPhase>("idle");
   const phaseRef = useRef<TimerPhase>("idle");
   const setTimerPhase = (p: TimerPhase) => {
@@ -175,7 +245,6 @@ export function Timer({
     [inspection, setInspection] = useState(0);
   const phaseCount = prefs.phaseCount ?? 1;
   const [splits, setSplits] = useState<number[]>([]);
-  const [scrambleHeight, setScrambleHeight] = useState(90);
   const [singleScramble, setScramble] = useState("");
   const scramble = multi
     ? batch.ready
@@ -227,8 +296,16 @@ export function Timer({
       : new Date(
           new Date(dailyStart).setDate(new Date(dailyStart).getDate() + 1),
         ).getTime();
+  const scopedSolves = useMemo(
+    () =>
+      training?.type === "ZBLL"
+        ? zbllExecutions(training.cases, store.attempts)
+        : undefined,
+    [training, store.attempts],
+  );
   const solves =
-    training && (caseStats || dailyStart !== null)
+    scopedSolves ??
+    (training && (caseStats || dailyStart !== null)
       ? store.attempts.filter(
           (attempt) =>
             attempt.caseId === training.id &&
@@ -238,7 +315,7 @@ export function Timer({
               (attempt.createdAt >= dailyStart &&
                 attempt.createdAt < dailyEnd)),
         )
-      : session.solves;
+      : session.solves);
   const stats = guide ? [] : solves;
   const scores = useMemo(() => scoreSummary(event, solves), [event, solves]);
   const ao5 = ao5Summary(stats, !training && !!session.hasAo5);
@@ -269,7 +346,9 @@ export function Timer({
     if (multi || activeDraft) return;
     let cancelled = false;
     async function generate() {
-      if (training) return executionSetup(training, previous.current);
+      if (nextZbll) return nextZbll();
+      if (training && training.type !== "ZBLL")
+        return executionSetup(training, previous.current);
       const cached = pendingScrambles.get(session);
       if (
         cached &&
@@ -286,13 +365,13 @@ export function Timer({
             previous.current,
           ) ?? ""
         );
-      return puzzleRequest(event);
+      return nextPuzzleScramble(event);
     }
     setFailed(false);
     generate().then(
       (value) => {
         if (cancelled) return;
-        if (!training && value)
+        if (!training && !nextZbll && value)
           pendingScrambles.set(session, {
             moves: value,
             learned: store.learned,
@@ -314,6 +393,7 @@ export function Timer({
     !!activeDraft,
     training,
     practiceType,
+    nextZbll,
     practiceType ? store.learned : null,
   ]);
   useEffect(() => {
@@ -443,16 +523,19 @@ export function Timer({
     if (
       Platform.OS === "ios" &&
       !training &&
-      !practiceType &&
+      !sessionTrainer &&
       solve.penalty !== "DNF" &&
       !prefs.reviewRequested &&
       successfulSolves(store) >= 99
     )
       setReviewId(solve.id);
     update((s) => {
-      const caseId =
-        training?.id ??
-        (practiceType ? identifyCase(solve.scramble, practiceType)?.id : null);
+      const caseId = zbll
+        ? identifyZbll(solve.scramble)?.id
+        : (training?.id ??
+          (practiceType
+            ? identifyCase(solve.scramble, practiceType)?.id
+            : null));
       if (caseId) {
         const attempt: Attempt = {
           ...solve,
@@ -784,7 +867,10 @@ export function Timer({
         return;
       }
       if (e.code !== "Space" || e.altKey || e.ctrlKey || e.metaKey) return;
+      // Closing a preview restores focus to its button. Reserve Space for
+      // timing so the same key cannot also reopen the preview on release.
       e.preventDefault();
+      e.stopPropagation();
       if (!pressed && !e.repeat) {
         pressed = true;
         keyboard.current.down();
@@ -796,10 +882,10 @@ export function Timer({
         keyboard.current.release();
       }
     }
-    window.addEventListener("keydown", keyDown);
+    window.addEventListener("keydown", keyDown, true);
     window.addEventListener("keyup", keyUp);
     return () => {
-      window.removeEventListener("keydown", keyDown);
+      window.removeEventListener("keydown", keyDown, true);
       window.removeEventListener("keyup", keyUp);
     };
   }, [blocked, modalOpen, guide?.step, !!activeDraft]);
@@ -852,16 +938,13 @@ export function Timer({
   const preferredSize =
     Math.min(130, viewport.width * (room && !isImmersed ? 0.12 : 0.215)) *
     (prefs.timerSize ?? 1);
-  const maxScrambleHeight = Math.max(
-    58,
-    Math.min(
-      viewport.height * (room ? 0.34 : 0.32),
-      viewport.height - (room ? 145 : panelCount ? panelHeight + 180 : 170),
-    ),
-  );
+  const scrambleGap = Math.max(20, bannerBottom + 8 - headerHeight);
+  // Reserve the same space for the clock regardless of scramble wrapping.
+  const clockInset = (viewport.height - preferredSize * 1.3 - 60) / 2;
   const clockTop = isImmersed
     ? 0
-    : 58 + Math.min(maxScrambleHeight, scrambleHeight);
+    : Math.max(headerHeight + scrambleGap + 58, clockInset);
+  const maxScrambleHeight = clockTop - headerHeight - scrambleGap;
   const fontSize = compactGuide
     ? Math.min(
         preferredSize,
@@ -893,11 +976,7 @@ export function Timer({
           resizeMode="cover"
         />
       )}
-      <View
-        style={{ flex: 1 }}
-        pointerEvents="box-none"
-        onLayout={(e) => setViewport(e.nativeEvent.layout)}
-      >
+      <View style={{ flex: 1 }} pointerEvents="box-none">
         <GestureDetector gesture={touch}>
           <View
             accessible={guide?.step === "swipe" ? true : undefined}
@@ -935,7 +1014,11 @@ export function Timer({
                     { fontWeight: "600", lineHeight: 22, flexShrink: 1 },
                   ]}
                 >
-                  {training ? `‹ ${training.name}` : session.name}
+                  {training
+                    ? `‹ ${training.name}`
+                    : zbll
+                      ? `${session.name} · ${zbll.id}`
+                      : session.name}
                 </Text>
                 {!training && !guide && (
                   <Ionicons
@@ -986,8 +1069,8 @@ export function Timer({
             </View>
             <ScrollView
               key={scramble}
-              onContentSizeChange={(_, height) => setScrambleHeight(height)}
               style={{
+                marginTop: scrambleGap,
                 maxHeight: maxScrambleHeight,
                 width: room ? "60%" : "100%",
                 flexGrow: 0,
@@ -1018,6 +1101,11 @@ export function Timer({
                     disabled={!scramble || busy}
                   />
                 </View>
+              ) : emptyZbll ? (
+                <Button
+                  title="No learned cases here · Open ZBLL Trainer"
+                  onPress={() => onZbllTrainer?.()}
+                />
               ) : (
                 <>
                   <Pressable
@@ -1076,7 +1164,10 @@ export function Timer({
             !isImmersed && {
               right: room ? "40%" : 0,
               top: clockTop,
-              bottom: room || !panelCount ? 4 : panelHeight + 26,
+              bottom: Math.max(
+                room || !panelCount ? 4 : panelHeight + 26,
+                clockInset,
+              ),
             },
           ]}
         >
@@ -1186,32 +1277,21 @@ export function Timer({
               styles.previewRow,
               room && {
                 left: "63%",
-                top: 56,
-                bottom: 16,
+                bottom: 16 + Math.max(0, (stackSpace - stackHeight) / 2),
                 flexDirection: "column",
-                justifyContent: "center",
+                gap: panelGap,
               },
             ]}
           >
             <View
               pointerEvents="none"
-              style={
-                room
-                  ? {
-                      position: "absolute",
-                      top: -48,
-                      left: 0,
-                      right: 0,
-                      height: 40,
-                    }
-                  : {
-                      position: "absolute",
-                      bottom: "100%",
-                      left: 0,
-                      right: 0,
-                      marginBottom: 8,
-                    }
-              }
+              style={{
+                position: "absolute",
+                bottom: "100%",
+                left: 0,
+                right: 0,
+                marginBottom: 8,
+              }}
             >
               {record?.sessionId === session.id && onRecordComplete && (
                 <RecordTicker
@@ -1375,6 +1455,14 @@ export function Timer({
               {scramble}
             </Text>
           )}
+          {zbll && (
+            <ZbllHint
+              key={scramble}
+              scramble={scramble}
+              selected={store.selected}
+              order={store.solutionOrder}
+            />
+          )}
           {(event.startsWith("444") ||
             event.startsWith("555") ||
             event === "666" ||
@@ -1387,8 +1475,10 @@ export function Timer({
           )}
           {event === "minx" && (
             <Text style={[ui.subtitle, { textAlign: "center", marginTop: 12 }]}>
-              Keep the same grip. Turn only the named face. U2 means two clicks
-              clockwise and U2′ means two clicks counterclockwise.
+              For R, hold the left layer still. For D, hold the top layer still.
+              Turn the rest two clicks clockwise (++) or counterclockwise (--)
+              as viewed from the right or bottom. U and U′ turn only the top
+              face one click.
             </Text>
           )}
         </Sheet>
@@ -1697,7 +1787,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "flex-start",
     alignItems: "center",
-    height: 56,
+    height: headerHeight,
   },
 
   clockZone: {

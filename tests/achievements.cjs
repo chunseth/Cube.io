@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { achievementReducer, createAchievementState } =
   require("../scripts/load-domain.cjs")("achievements");
 const cases = require("../content/cases.json");
+const zbll = require("../content/zbll.json");
 const solve = (id, timeMs, penalty = "none") => ({
   id,
   timeMs,
@@ -88,7 +89,7 @@ test("every new sub-X statistic shows its banner alongside its record scroll", (
     );
     assert.deepEqual(
       state.banners.map((b) => b.text),
-      [`First sub-20 ${label}`],
+      [`First sub-${window === 12 ? 21.7 : window === 100 ? 23.5 : 20} ${label}`],
     );
     assert.ok(state.record.records.some((r) => r.window === window));
 
@@ -149,7 +150,9 @@ test("first full windows unlock mo3, ao5, ao12, ao100 session records", () => {
     );
     assert.deepEqual(
       state.banners.map((b) => b.text),
-      [`First sub-45 ${n === 3 ? "mo3" : "ao" + n}`],
+      [
+        `First sub-${n === 12 ? 49 : n === 100 ? 53 : 45} ${n === 3 ? "mo3" : "ao" + n}`,
+      ],
     );
   }
 });
@@ -324,6 +327,60 @@ test("every requested OLL and PLL count can unlock without a notification cascad
       );
     }
   }
+});
+
+test("a ZBLL bulk save queues every crossed count and completed corner group, then full ZBLL", () => {
+  const ids = zbll.flatMap((f) =>
+    f.groups.flatMap((g) => g.cases.map((c) => c.id)),
+  );
+  const expected = [
+    ...[1, 5, 10, 20, 50, 100, 150, 200, 250, 300, 350, 400, 450].map(
+      (n) => `Learned ${n} ZBLL`,
+    ),
+    ...zbll.flatMap(({ family, groups }) =>
+      groups.map((_, i) => `${family}${i + 1} ZBLLs learned`),
+    ),
+    "Great Job learning Full ZBLL!",
+  ];
+  let state = learn(initial(), ids, "setup");
+  assert.equal(state.banners.length, 54);
+  for (const text of expected) {
+    assert.equal(state.banners[0].text, text);
+    state = achievementReducer(state, {
+      type: "dismiss-banner",
+      id: state.banners[0].id,
+    });
+  }
+  assert.equal(state.banners.length, 0);
+  state = update(state, (s) => ({ ...s, learned: [] }));
+  assert.equal(learn(state, ids).banners.length, 0);
+});
+
+test("ZBLL counts include distinct catalog cases and group banners require every member", () => {
+  const ids = zbll[0].groups[0].cases.map((c) => c.id);
+  const other = zbll[0].groups[1].cases[0].id;
+  let state = initial({
+    learned: [ids[0], ids[0], "oll-01", "pll-t", "zbll-retired"],
+  });
+  assert.equal(state.banners.length, 0);
+  state = learn(state, ids.slice(1, 4));
+  assert.equal(state.banners.length, 0);
+  state = learn(state, [other]);
+  assert.deepEqual(
+    state.banners.map((b) => b.text),
+    ["Learned 5 ZBLL"],
+  );
+  state = learn(state, ids.slice(4, -1));
+  assert.deepEqual(
+    state.banners.map((b) => b.text),
+    ["Learned 5 ZBLL", "Learned 10 ZBLL"],
+  );
+  state = learn(state, [ids.at(-1)]);
+  assert.deepEqual(
+    state.banners.map((b) => b.text),
+    ["Learned 5 ZBLL", "Learned 10 ZBLL", "U1 ZBLLs learned"],
+  );
+  assert.equal(initial({ learned: [...ids, other] }).banners.length, 0);
 });
 
 test("solve counts span regular sessions and exclude trainer solves", () => {
@@ -524,4 +581,28 @@ test("execution trainers have independent practice goals and no world rank", () 
       false,
     );
   }
+});
+
+test("long practice windows scale each timed event's targets independently", () => {
+  const { benchmarkNote } = require("../scripts/load-domain.cjs")(
+    "eventMilestones",
+  );
+  assert.equal(
+    benchmarkNote("333", 5),
+    "The final target uses the top 100 worldwide cutoff for WCA PB's",
+  );
+  assert.match(benchmarkNote("444bf", 1), /top 22 worldwide/);
+  for (const event of Object.keys(events)) {
+    if (trainer(event) || scoredEvent(event)) continue;
+    const round = goalsFor(event, 5);
+    const twelve = goalsFor(event, 12);
+    const hundred = goalsFor(event, 100);
+    round.forEach((goal, i) => {
+      assert.ok(goal.target < twelve[i].target, event);
+      assert.ok(twelve[i].target < hundred[i].target, event);
+      assert.equal(hundred[i].world, false);
+    });
+  }
+  assert.equal(goalsFor("333", 12).at(-1).target, 633);
+  assert.equal(goalsFor("333", 100).at(-1).target, 684);
 });

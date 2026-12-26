@@ -13,6 +13,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { Penalty, Solve, Store } from "../domain/models";
+import { zbllAttemptNames } from "../domain/zbllTraining";
 import { moveSolve, selectSolves, solveTitle } from "../domain/solveList";
 import { best, formatTime } from "../domain/statistics";
 import { CubePicker } from "./Tournament";
@@ -50,6 +51,10 @@ export function SessionScreen({
     store.sessions.find((s) => s.id === store.activeSessionId) ??
     store.sessions[0];
   const event = eventOf(session);
+  const caseNames = useMemo(
+    () => (event === "zbll" ? zbllAttemptNames(store.attempts) : undefined),
+    [store.attempts, event],
+  );
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"date" | "time">("date");
   const [direction, setDirection] = useState<"ascending" | "descending">(
@@ -76,8 +81,9 @@ export function SessionScreen({
         direction,
         hasPenalty,
         hasComment,
+        caseNames,
       }),
-    [session.solves, query, sort, direction, hasPenalty, hasComment],
+    [session.solves, query, sort, direction, hasPenalty, hasComment, caseNames],
   );
   const patch = (changes: Partial<Solve>) =>
     update((s) => ({
@@ -188,7 +194,11 @@ export function SessionScreen({
                 >
                   <TextInput
                     accessibilityLabel="Search solves"
-                    placeholder="Search times, scrambles, comments…"
+                    placeholder={
+                      caseNames
+                        ? "Search cases, times, scrambles…"
+                        : "Search times, scrambles, comments…"
+                    }
                     placeholderTextColor={color.muted}
                     value={query}
                     onChangeText={setQuery}
@@ -259,6 +269,11 @@ export function SessionScreen({
             >
               {solveTitle(item)}
             </Text>
+            {caseNames?.has(item.id) && (
+              <Text style={[ui.badge, { marginBottom: 4 }]}>
+                {caseNames.get(item.id)}
+              </Text>
+            )}
             {scoredEvent(event) && (
               <Text style={ui.subtitle}>{scoreDescription(event, item)}</Text>
             )}
@@ -332,7 +347,10 @@ export function SessionScreen({
             </Text>
           )}
           <View>
-            <Text style={ui.subtitle}>{events[eventOf(owner)]}</Text>
+            <Text style={ui.subtitle}>
+              {events[eventOf(owner)]}
+              {caseNames?.has(solve.id) ? " · " + caseNames.get(solve.id) : ""}
+            </Text>
             <Text style={ui.subtitle}>{dateText(solve.createdAt)}</Text>
             {!onReview && (
               <ScoreEntry

@@ -2,13 +2,13 @@ import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Session, Store, uid } from "../domain/models";
-import { activateSession } from "../domain/sessions";
+import { activateSession, PRACTICE_SESSIONS } from "../domain/sessions";
 import { EventId, eventOf, events } from "../domain/events";
 import { EventIcon, EventPicker } from "./Puzzle";
 import { Button, Sheet } from "./common";
 import { ui, color } from "./theme";
 
-const protectedIds = new Set(["main", "oll-practice", "pll-practice"]);
+const protectedIds = new Set(["main", ...PRACTICE_SESSIONS.map((s) => s.id)]);
 export function SessionPicker({
   store,
   update,

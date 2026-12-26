@@ -50,10 +50,11 @@ export const caseFacelets = [
 export function caseDiagramSVG(
   state: string | null,
   oll: boolean,
-  imageId = "cubeio-case",
+  imageId = "cubingio-case",
+  cornersOnly = false,
 ): string {
   const fill = (index: number) =>
-    !state
+    !state || (cornersOnly && [10, 19, 37, 46].includes(index))
       ? "#344458"
       : oll
         ? state[index] === "U"

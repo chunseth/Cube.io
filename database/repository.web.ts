@@ -6,10 +6,10 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Store } from "../domain/models";
 import cases from "../content/cases.json";
-import { mergeBundledCases } from "../domain/catalog";
+import { restoreCatalog } from "../domain/catalog";
 export function defaultStore(): Store {
   return {
-    sessions: [
+    sessions: ensurePracticeSessions([
       {
         id: "main",
         name: DEFAULT_SESSION_NAME,
@@ -17,21 +17,7 @@ export function defaultStore(): Store {
         createdAt: Date.now(),
         event: "333",
       },
-      {
-        id: "oll-practice",
-        name: "OLL Practice",
-        solves: [],
-        createdAt: Date.now(),
-        event: "333",
-      },
-      {
-        id: "pll-practice",
-        name: "PLL Practice",
-        solves: [],
-        createdAt: Date.now(),
-        event: "333",
-      },
-    ],
+    ]),
     activeSessionId: "main",
     preferences: {
       inspection: false,
@@ -55,7 +41,7 @@ export async function loadStore(): Promise<Store> {
     const saved = { ...defaultStore(), ...JSON.parse(raw) } as Store;
     return {
       ...saved,
-      cases: mergeBundledCases(saved.cases),
+      ...restoreCatalog(saved),
       sessions: orderSessions(
         ensurePracticeSessions(saved.sessions),
         saved.activeSessionId,

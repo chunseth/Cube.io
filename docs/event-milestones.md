@@ -2,7 +2,7 @@
 
 Open the statistics card on the Timer to see the current event’s targets. Choose a single or an average to see earned goals, the next one and the final benchmark. The app combines achievements from sessions of the same event. Every average uses consecutive results in one session.
 
-A gold trophy means the practice result met the **Cube.io world-class benchmark**. This is an app-defined target. Only competition results can establish a WCA ranking. Personal bests are a more demanding comparison than typical solves.
+A gold trophy means the practice result met the **Cubing.io world-class benchmark**. This is an app-defined target. Only competition results can establish a WCA ranking. Personal bests are a more demanding comparison than typical solves.
 
 ## How the targets were calculated
 
@@ -11,7 +11,8 @@ The December 24, 2026 [WCA results export](https://www.worldcubeassociation.org/
 - For each event and result type, sort valid personal bests from strongest to weakest. Sample the results at 90%, 75%, 50%, 25%, 10%, 5% and 1% of the field, rounding each position up. For example, 3×3 singles had 294,079 results. The median was 23.75 seconds and the fastest 1% cutoff was 6.65 seconds.
 - Round intermediate times to useful practice goals. Keep familiar 3×3 thresholds and add round numbers to fill larger gaps, such as one minute on 4×4. These are training steps, so a particular rounded goal does not imply a percentile.
 - For the final goal use the result at position `min(100, max(10, floor(field size / 100)))`. This uses the 100th personal best in large fields and a smaller group in less common events. The floor of ten avoids treating a single record as the only goal. Keep the exact published value. For Multi-Blind, take its points component.
-- A sub-time requires strictly beating the target. Ties qualify for final benchmarks, move limits and point totals. The timer uses its displayed hundredths, including penalties and rounded averages. The recognized formats follow [WCA Article 9](https://www.worldcubeassociation.org/regulations/#9b). For other practice windows, such as Ao12 and Ao100, the app uses the average targets without awarding a world-class label.
+- A sub-time requires strictly beating the target. Ties qualify for final benchmarks, move limits and point totals. The timer uses its displayed hundredths, including penalties and rounded averages. The recognized formats follow [WCA Article 9](https://www.worldcubeassociation.org/regulations/#9b). Other practice windows carry no world-class label.
+- For timed puzzles, Ao12 adds one third of the gap between the single and average cutoffs to the average cutoff. Ao100 adds two thirds. Increases are capped at 10% and 20% respectively. Intermediate goals increase by the same percentage, rounded to seconds for targets of 40 seconds or more and tenths for shorter targets. These are practice estimates. For example, the 3×3 average cutoff of 5.83 seconds gives 6.33 for Ao12 and 6.84 for Ao100.
 
 ## Final targets
 

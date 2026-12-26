@@ -52,6 +52,21 @@ export function lastLayerOriented(cube: Cube): boolean {
   return cube.co.every((o) => o === 0) && cube.eo.every((o) => o === 0);
 }
 
+export function zbllSignature({ co, cp, ep }: Cube): string {
+  // Starting AUF rotates positions. Final AUF cyclically renames pieces.
+  // Use the same offset for corners and edges to keep their relationship.
+  const keys = [];
+  for (let i = 0; i < 4; i++) {
+    const positions = [i, (i + 1) % 4, (i + 2) % 4, (i + 3) % 4];
+    const perm = (pieces: number[]) =>
+      positions.map((j) => (pieces[j] + 4 - cp[i]) % 4).join("");
+    keys.push(
+      [positions.map((j) => co[j]).join(""), perm(cp), perm(ep)].join("-"),
+    );
+  }
+  return keys.sort()[0];
+}
+
 export function caseSignature(cube: Cube, type: "OLL" | "PLL"): string {
   const state = cube.clone();
   state.move(state.upright());
@@ -88,22 +103,41 @@ export function verifySetup(
   }
 }
 
+export function solutionAlignment(
+  setup: string,
+  algorithm: string,
+  type: "OLL" | "PLL" | "ZBLL",
+): { before: string; after: string; restore: string } | null {
+  try {
+    const start = canonicalCube(setup);
+    const moves = normalizeMoves(algorithm);
+    if (!moves) return null;
+    for (const before of AUFS) {
+      const c = start.clone().move(before).move(moves);
+      const restore = c.upright();
+      c.move(restore);
+      if (!f2lSolved(c) || !lastLayerOriented(c)) continue;
+      if (type === "OLL") return { before, after: "", restore };
+      for (const after of AUFS)
+        if (c.clone().move(after).isSolved()) return { before, after, restore };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function algorithmWorks(
   setup: string,
   algorithm: string,
-  type: "OLL" | "PLL",
+  type: "OLL" | "PLL" | "ZBLL",
 ): boolean {
-  try {
-    const start = canonicalCube(setup);
-    for (const before of AUFS) {
-      const c = start.clone().move(before).move(normalizeMoves(algorithm));
-      c.move(c.upright());
-      if (!f2lSolved(c) || !lastLayerOriented(c)) continue;
-      if (type === "OLL") return true;
-      if (AUFS.some((after) => c.clone().move(after).isSolved())) return true;
-    }
-  } catch {
-    return false;
-  }
-  return false;
+  return solutionAlignment(setup, algorithm, type) !== null;
+}
+
+export function solutionVariant(moves: string) {
+  if (moves.includes("S")) return "S slice";
+  if (moves.includes("M")) return "M slice";
+  if (/[Ll]/.test(moves) && !/[Rr]/.test(moves)) return "Left-handed";
+  return "Right-handed";
 }

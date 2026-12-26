@@ -9,6 +9,7 @@ import Svg, {
   Polyline,
   Text as SvgText,
 } from "react-native-svg";
+import { zbllCases, zbllExecutions } from "../domain/zbllTraining";
 import { Store } from "../domain/models";
 import { formatTime, formatAverage, resultMs } from "../domain/statistics";
 import {
@@ -114,12 +115,17 @@ export function Progress({ store }: { store: Store }) {
                 <CaseImage
                   setup={solve?.scramble ?? ""}
                   oll={practice === "OLL"}
+                  label={practice === "ZBLL" ? "ZBLL" : undefined}
                   size={176}
                 />
               </Pressable>
             ))}
           </View>
-          <LearnedProgress store={store} type={practice} />
+          {practice === "ZBLL" ? (
+            <ZbllProgress store={store} />
+          ) : (
+            <LearnedProgress store={store} type={practice} />
+          )}
         </ScrollView>
         {details}
       </>
@@ -191,6 +197,24 @@ export function Progress({ store }: { store: Store }) {
       </ScrollView>
       {details}
     </>
+  );
+}
+function ZbllProgress({ store }: { store: Store }) {
+  const learned = new Set(store.learned);
+  const attempts = zbllExecutions(zbllCases, store.attempts);
+  const practiced = new Set(attempts.map((a) => a.caseId)).size;
+  return (
+    <View style={ui.card}>
+      <Text style={ui.label}>ALL ZBLL PRACTICE</Text>
+      <Text style={ui.text}>
+        {zbllCases.filter((c) => learned.has(c.id)).length} of{" "}
+        {zbllCases.length} cases learned
+      </Text>
+      <Text style={ui.text}>
+        {practiced} of {zbllCases.length} cases practiced
+      </Text>
+      <Text style={ui.subtitle}>{attempts.length} timed executions</Text>
+    </View>
   );
 }
 function LearnedProgress({

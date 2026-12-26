@@ -22,6 +22,7 @@ import {
 } from "../domain/models";
 import {
   HOUR,
+  capitalizeMoves,
   completeSet,
   finishAttempt,
   multiLimit,
@@ -29,7 +30,7 @@ import {
   readSolution,
   resizeSet,
 } from "../domain/tournament";
-import { puzzleRequest } from "../domain/scrambles/bridge";
+import { nextPuzzleScramble } from "../domain/scrambles/bridge";
 import { formatTime } from "../domain/statistics";
 import { Button, Sheet } from "./common";
 import { color, ui } from "./theme";
@@ -54,7 +55,7 @@ export function useScrambleSet(
     setFailed(false);
     prepareSet(
       set,
-      () => puzzleRequest("333mbf"),
+      () => nextPuzzleScramble("333mbf"),
       () => cancelled,
       setProgress,
     ).then(
@@ -252,6 +253,7 @@ export function TournamentAttempt({
   const [solution, setSolution] = useState(
     draft.event === "333fm" ? draft.solution : "",
   );
+  const [caps, setCaps] = useState(true);
   const written = useRef(solution);
   const [confirm, setConfirm] = useState(false);
   const finished = useRef(false);
@@ -397,10 +399,19 @@ export function TournamentAttempt({
             <Text style={ui.label}>WRITTEN SOLUTION</Text>
             <Text style={ui.badge}>{parsed.moves ?? 0} moves</Text>
           </View>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityLabel="Caps lock"
+            accessibilityState={{ checked: caps }}
+            onPress={() => setCaps((value) => !value)}
+            style={[ui.chip, { alignSelf: "flex-start", marginVertical: 6 }]}
+          >
+            <Text style={ui.text}>Caps lock {caps ? "on" : "off"}</Text>
+          </Pressable>
           <TextInput
             multiline
             accessibilityLabel="Written solution"
-            autoCapitalize="none"
+            autoCapitalize={caps ? "characters" : "none"}
             autoCorrect={false}
             spellCheck={false}
             style={[
@@ -417,6 +428,7 @@ export function TournamentAttempt({
             value={solution}
             onChangeText={(v) => {
               if (Date.now() >= deadline || finished.current) return;
+              if (caps) v = capitalizeMoves(written.current, v);
               written.current = v;
               setSolution(v);
               setConfirm(false);
@@ -426,8 +438,8 @@ export function TournamentAttempt({
             <Text style={ui.error}>{parsed.error}</Text>
           )}
           <Text style={ui.subtitle}>
-            Write each move separately. Use Rw for a wide turn. Rotations count
-            toward the 80-turn limit only. Don’t reverse the scramble.
+            Write each move separately. Use r or Rw for a wide turn. Rotations
+            count toward the 80-turn limit only. Don’t reverse the scramble.
           </Text>
         </View>
         {confirm ? (

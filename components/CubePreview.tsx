@@ -21,11 +21,15 @@ export function CaseImage({
   size = 104,
   oll = true,
   imageId,
+  cornersOnly,
+  label,
 }: {
   setup: string;
   size?: number;
   oll?: boolean;
   imageId?: string;
+  cornersOnly?: boolean;
+  label?: string;
 }) {
   const state = useMemo(() => {
     try {
@@ -36,12 +40,15 @@ export function CaseImage({
   }, [setup]);
   const xml = useMemo(
     () =>
-      caseDiagramSVG(state, oll, imageId).replace(/ data-facelet="\d+"/g, ""),
-    [state, oll, imageId],
+      caseDiagramSVG(state, oll, imageId, cornersOnly).replace(
+        / data-facelet="\d+"/g,
+        "",
+      ),
+    [state, oll, imageId, cornersOnly],
   );
   return (
     <View
-      accessibilityLabel={`${oll ? "OLL orientation" : "PLL permutation"} diagram: U face with B above, F below, L left and R right; all four side rows visible`}
+      accessibilityLabel={`${label ?? (oll ? "OLL orientation" : "PLL permutation")} diagram: U face with B above, F below, L left and R right; all four side rows visible`}
       style={{ width: size, height: size }}
     >
       <SvgXml xml={xml} width={size} height={size} />

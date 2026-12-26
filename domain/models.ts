@@ -43,6 +43,8 @@ export type Case = {
   name: string;
   family: string;
   twoLook: boolean;
+  twoLookVersion?: number;
+  solutionVersion?: number;
   algorithms: string[];
   setup: string;
   answers: string[];
@@ -53,7 +55,8 @@ export type Case = {
     moves: string;
     original: string;
     source: string;
-    url: string;
+    url?: string;
+    replaces?: string[];
   }[];
   setups?: CaseSetup[];
 };
@@ -62,7 +65,7 @@ export type CaseSetup = {
   moves: string;
   original?: string;
   source: string;
-  url: string;
+  url?: string;
   kind: "trainer" | "published" | "inverse";
   derivedFrom?: string;
   verification: { f2l: boolean; caseId: string; signature: string };
@@ -79,6 +82,9 @@ export type Preferences = {
   sound: boolean;
   onboarding: boolean;
   tutorialSeen?: boolean;
+  zbllSupportSeen?: boolean;
+  zbllSet?: string;
+  zbllLearnedOnly?: boolean;
   reviewRequested?: boolean;
   holdMs?: number;
   phaseCount?: number;
@@ -105,6 +111,7 @@ export type Store = {
   learned: string[];
   custom: Record<string, string[]>;
   selected: Record<string, string[]>;
+  solutionOrder?: Record<string, string[]>;
   attempts: Attempt[];
   prompts: string[];
   daily: Record<string, string>;
