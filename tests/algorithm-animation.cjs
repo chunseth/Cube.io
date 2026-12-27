@@ -226,3 +226,75 @@ test("all ZBLL previews start at the exact diagram and end solved", () => {
         }
       }
 });
+
+const {
+  initialPlayback,
+  advancePlayback,
+  togglePlayback,
+  seekToMove,
+  playbackFrame,
+} = require("../.test-build/domain/algorithmAnimation");
+
+test("pause freezes partial turns and 3× seeks reverse smoothly and stop after the tapped move", () => {
+  const rig = animationRig("R U R' U' F2", "PLL");
+  const n = rig.turns.length;
+  const advance = (s, ms) => advancePlayback(s, ms, n);
+  const seek = (s, move) => seekToMove(s, move, n);
+  const frame = (s) => playbackFrame(rig, s);
+  const mid = advance(initialPlayback, 700 + 280);
+  const paused = togglePlayback(mid, n);
+  assert.equal(advance(paused, 10000), paused);
+  assert.deepEqual(
+    frame(paused).stickers,
+    turnStickers(rig.frames[0], rig.turns[0], 0.5),
+  );
+  assert.deepEqual(togglePlayback(paused, n), mid);
+  const forward = advance(seek(paused, 5), 560);
+  assert.equal(forward.time, mid.time + 3 * 560);
+  assert.equal(frame(forward).move, 4);
+  const reverse = seek(forward, 1);
+  assert.deepEqual(frame(reverse), frame(forward));
+  assert.deepEqual(frame(advance(reverse, 280)), frame(advance(mid, 840)));
+  const landed = advance(reverse, 500);
+  assert.equal(landed.mode, "paused");
+  assert.equal(frame(landed).move, 1);
+  assert.deepEqual(frame(landed).stickers, rig.frames[1]);
+  assert.equal(advance(landed, 10000), landed);
+  assert.deepEqual(
+    frame(advance(togglePlayback(landed, n), 560)).stickers,
+    rig.frames[2],
+  );
+  const end = advance(seek(landed, n), 900);
+  assert.ok(frame(end).complete);
+  assert.equal(end.mode, "paused");
+  assert.equal(togglePlayback(end, n), initialPlayback);
+  assert.deepEqual(frame(advance(seek(end, 0), 1000)).stickers, rig.frames[0]);
+});
+
+test("custom previews include setup alignment, orientation restoration and final U adjustment", () => {
+  const load = require("../scripts/load-domain.cjs");
+  const { checkSolution } = load("solutionOrder");
+  const cases = require("../content/cases.json");
+  for (const item of [
+    cases[0],
+    cases.find((c) => c.id === "pll-aa"),
+    load("zbllTraining").zbllCases[0],
+  ]) {
+    const { sequence } = checkSolution(item, "U " + item.algorithms[0] + " x");
+    const rig = animationRig(sequence, item.type);
+    const visible = (state) =>
+      item.type === "OLL" ? state.replace(/[^U]/g, "-") : state;
+    assert.equal(
+      visible(stickerState(rig.frames[0])),
+      visible(new Cube().move(item.setup).asString()),
+    );
+    assert.equal(stickerState(rig.frames.at(-1)), new Cube().asString());
+    const n = rig.turns.length;
+    let state = initialPlayback;
+    for (const target of [n, 1, n - 1, 0]) {
+      state = advancePlayback(seekToMove(state, target, n), n * 560, n);
+      assert.equal(state.mode, "paused");
+      assert.deepEqual(playbackFrame(rig, state).stickers, rig.frames[target]);
+    }
+  }
+});

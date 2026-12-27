@@ -6,6 +6,7 @@ import {
 import { CREATE_SCHEMA } from "./schema";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SQLite from "expo-sqlite";
+import { Platform } from "react-native";
 import { Store, Solve } from "../domain/models";
 import cases from "../content/cases.json";
 import { restoreCatalog } from "../domain/catalog";
@@ -26,6 +27,8 @@ export function defaultStore(): Store {
       haptics: true,
       sound: false,
       onboarding: false,
+      portrait:
+        Platform.OS === "ios" && Platform.constants.interfaceIdiom === "phone",
     },
     learned: [],
     custom: {},
@@ -92,6 +95,7 @@ export async function loadStore(): Promise<Store> {
     const restored: Store = {
       ...base,
       ...saved,
+      preferences: { ...base.preferences, ...saved.preferences },
       sessions: sessions.map((s) => ({
         id: s.id,
         name: s.name,

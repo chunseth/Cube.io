@@ -4,6 +4,15 @@ export const AUFS = ["", "U", "U2", "U'"] as const;
 
 // Normalize common published notation without silently accepting unknown moves.
 export function normalizeMoves(input: string): string {
+  if (/[()]/.test(input)) {
+    let depth = 0;
+    for (const char of input) {
+      if (char === "(") depth++;
+      if (char === ")" && --depth < 0) break;
+    }
+    if (depth !== 0 || /\(\s*\)/.test(input))
+      throw new Error("Use matching parentheses around a group of moves.");
+  }
   const flat = input.replace(/[’′`]/g, "'").replace(/[()]/g, " ").trim();
   if (!flat) return "";
   return flat

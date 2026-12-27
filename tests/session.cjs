@@ -2,6 +2,39 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { selectSolves, moveSolve, removeSolve, solveTitle } =
   require("../scripts/load-domain.cjs")("solveList");
+const { sessionNameSuggestion, SESSION_NAME_LIMIT } =
+  require("../scripts/load-domain.cjs")("sessions");
+
+test("duplicate session names get the first available suffix across all events", () => {
+  const sessions = [
+    { id: "main", name: "Default Session", event: "333" },
+    { id: "a", name: "3×3", event: "333" },
+    { id: "b", name: "3×3 2", event: "222" },
+  ];
+  assert.equal(sessionNameSuggestion(sessions, "3×3"), "3×3 3");
+  assert.equal(sessionNameSuggestion(sessions, "3×3 3"), undefined);
+  assert.equal(
+    sessionNameSuggestion(sessions, "  default   SESSION  "),
+    "default   SESSION 2",
+  );
+});
+
+test("renaming excludes only the edited session from name checks", () => {
+  const sessions = [
+    { id: "a", name: "Practice" },
+    { id: "b", name: "Finals" },
+  ];
+  assert.equal(sessionNameSuggestion(sessions, "practice", "a"), undefined);
+  assert.equal(sessionNameSuggestion(sessions, "Finals", "a"), "Finals 2");
+  assert.equal(sessionNameSuggestion(sessions, "Finals 2", "a"), undefined);
+});
+
+test("numbered suggestions fit the input without cutting an emoji in half", () => {
+  const prefix = "x".repeat(SESSION_NAME_LIMIT - 3);
+  const name = prefix + "🎲!";
+  assert.equal(sessionNameSuggestion([{ id: "a", name }], name), prefix + " 2");
+});
+
 const solve = (id, timeMs, createdAt, penalty = "none", comment = "") => ({
   id,
   timeMs,

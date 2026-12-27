@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import catalog from "../content/zbll.json";
 import { Store } from "../domain/models";
+import { orderedSolutions } from "../domain/solutionOrder";
 import { UpdateStore } from "../domain/achievements";
 import { AlgorithmPreview } from "./AlgorithmAnimation";
 import { CaseImage } from "./CubePreview";
@@ -89,11 +90,13 @@ export function ZbllBrowser({
   ) {
     const count = cases.filter((item) => learned.has(item.id)).length;
     const checked = count === cases.length;
-    const caption = c
-      ? c.algorithms.length + " solutions"
+    const solutions = c && orderedSolutions(store, c);
+    const caption = solutions
+      ? solutions.length + " solutions"
       : `${count}/${cases.length} learned`;
     const state = checked || (count > 0 ? "mixed" : false);
-    const saved = c?.algorithms.some((a) => store.selected[c.id]?.includes(a));
+    const saved =
+      c && solutions?.some((a) => store.selected[c.id]?.includes(a));
     return (
       <View
         key={name}

@@ -54,7 +54,7 @@ import { recognitionReady } from "../domain/content";
 import { RecognitionScope } from "../domain/recognition";
 import { formatTime, best } from "../domain/statistics";
 import { SessionScreen } from "../components/Session";
-import { Timer } from "../components/Timer";
+import { Timer, TimerBackground } from "../components/Timer";
 import { ZbllTrainer } from "../components/ZbllTrainer";
 import type { ZbllSet } from "../domain/zbllTraining";
 import {
@@ -286,6 +286,8 @@ export default function App() {
         )}
       </SafeAreaView>
     );
+  const showTimer =
+    !tutorial && (training ? training.mode === "execution" : tab === "Timer");
   return (
     <AchievementProvider
       banner={banners[0]}
@@ -332,6 +334,16 @@ export default function App() {
             alignSelf: "center",
           }}
         >
+          {/* Keep the photo mounted while the individual tab screens change. */}
+          {!!store.preferences.background && (
+            <TimerBackground
+              name={store.preferences.background}
+              opacity={
+                showTimer ? (store.preferences.backgroundOpacity ?? 0.35) : 0
+              }
+              topInset={active ? 0 : insets.top}
+            />
+          )}
           {tutorial ? (
             <GuidedPractice
               exit={endTutorial}

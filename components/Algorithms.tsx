@@ -14,7 +14,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { selectSolution } from "../domain/solutionOrder";
 import { SetupMoves, SolutionList } from "./SolutionList";
 import { Case, Store } from "../domain/models";
 import { UpdateStore } from "../domain/achievements";
@@ -80,8 +79,7 @@ export function Algorithms({
     [settings, setSettings] = useState(false),
     [bulkChanges, setBulkChanges] = useState<Map<string, boolean> | null>(null);
   const bulk = bulkChanges !== null;
-  const [caseId, setCaseId] = useState<string | null>(initialCase?.id ?? null),
-    [custom, setCustom] = useState("");
+  const [caseId, setCaseId] = useState<string | null>(initialCase?.id ?? null);
   const [editor, setEditor] = useState(false),
     [json, setJson] = useState(""),
     [error, setError] = useState("");
@@ -722,25 +720,6 @@ export function Algorithms({
             store={store}
             update={update}
             play={(algorithm) => setPreview({ algorithm, type: item.type })}
-          />
-          {!item.algorithms.length && (
-            <Text style={ui.subtitle}>No built-in algorithms entered yet.</Text>
-          )}
-          <TextInput
-            placeholderTextColor={color.muted}
-            keyboardAppearance="dark"
-            style={ui.input}
-            placeholder="Add your own algorithm"
-            value={custom}
-            onChangeText={setCustom}
-          />
-          <Button
-            title="Add algorithm"
-            disabled={!custom.trim()}
-            onPress={() => {
-              update((s) => selectSolution(s, item, custom.trim(), true));
-              setCustom("");
-            }}
           />
           <SetupMoves moves={item.setup} />
           {!!item.sources?.length && (

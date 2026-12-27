@@ -22,7 +22,6 @@ import {
 } from "../domain/models";
 import {
   HOUR,
-  capitalizeMoves,
   completeSet,
   finishAttempt,
   multiLimit,
@@ -253,7 +252,6 @@ export function TournamentAttempt({
   const [solution, setSolution] = useState(
     draft.event === "333fm" ? draft.solution : "",
   );
-  const [caps, setCaps] = useState(true);
   const written = useRef(solution);
   const [confirm, setConfirm] = useState(false);
   const finished = useRef(false);
@@ -399,19 +397,10 @@ export function TournamentAttempt({
             <Text style={ui.label}>WRITTEN SOLUTION</Text>
             <Text style={ui.badge}>{parsed.moves ?? 0} moves</Text>
           </View>
-          <Pressable
-            accessibilityRole="switch"
-            accessibilityLabel="Caps lock"
-            accessibilityState={{ checked: caps }}
-            onPress={() => setCaps((value) => !value)}
-            style={[ui.chip, { alignSelf: "flex-start", marginVertical: 6 }]}
-          >
-            <Text style={ui.text}>Caps lock {caps ? "on" : "off"}</Text>
-          </Pressable>
           <TextInput
             multiline
             accessibilityLabel="Written solution"
-            autoCapitalize={caps ? "characters" : "none"}
+            autoCapitalize="characters"
             autoCorrect={false}
             spellCheck={false}
             style={[
@@ -428,7 +417,6 @@ export function TournamentAttempt({
             value={solution}
             onChangeText={(v) => {
               if (Date.now() >= deadline || finished.current) return;
-              if (caps) v = capitalizeMoves(written.current, v);
               written.current = v;
               setSolution(v);
               setConfirm(false);

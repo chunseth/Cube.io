@@ -114,12 +114,12 @@ test("Fewest Moves checks submissions at early finish and expiry and retains the
   assert.equal(eventScore("333fm", timedOut), null);
 });
 
-test("FMC caps survive primes and preserve wide moves during edits", () => {
-  const { capitalizeMoves } = load("tournament");
+test("FMC preserves mixed-case notation in the written solution and distinguishes wide turns", () => {
   for (const prime of ["'", "‘", "’"]) {
-    const before = "r U" + prime;
-    assert.equal(capitalizeMoves(before, before + "f"), before + "F");
-    assert.equal(capitalizeMoves(before, "d " + before), "D " + before);
+    const solution = "r U" + prime + " f R";
+    assert.equal(readSolution(solution).notation, "r U' f R");
+    const draft = { event: "333fm", startedAt: 10, scramble: "R", solution };
+    assert.equal(finishAttempt(draft, 1000).details.solution, solution);
   }
   assert.equal(readSolution("r Rw R").notation, "r r R");
 });

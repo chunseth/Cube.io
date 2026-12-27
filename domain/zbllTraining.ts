@@ -115,20 +115,26 @@ export function zbllExecutions(cases: { id: string }[], attempts: Attempt[]) {
   return attempts.filter((a) => a.mode === "execution" && ids.has(a.caseId));
 }
 
-// Use the first saved choice that is still present in the current catalog.
+// Only use saved choices that still exist and solve the timed scramble.
 export function zbllHint(
   scramble: string,
   selected: Store["selected"],
   order?: Store["solutionOrder"],
+  custom?: Store["custom"],
 ) {
   const item = identifyZbll(scramble);
   if (!item) return null;
-  const moves =
-    selected[item.id]?.find((m) => item.algorithms.includes(m)) ??
-    order?.[item.id]?.find((m) => item.algorithms.includes(m)) ??
-    item.algorithms[0];
-  const alignment = solutionAlignment(scramble, moves, "ZBLL");
-  return alignment ? { name: item.name, moves, ...alignment } : null;
+  for (const moves of [
+    ...(selected[item.id] ?? []),
+    ...(order?.[item.id] ?? []),
+    item.algorithms[0],
+  ]) {
+    if (!item.algorithms.includes(moves) && !custom?.[item.id]?.includes(moves))
+      continue;
+    const alignment = solutionAlignment(scramble, moves, "ZBLL");
+    if (alignment) return { name: item.name, moves, ...alignment };
+  }
+  return null;
 }
 
 export function zbllAttemptNames(attempts: Attempt[]) {

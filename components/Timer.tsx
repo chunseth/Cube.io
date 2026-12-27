@@ -37,6 +37,7 @@ import {
   AppState,
   ScrollView,
   type LayoutRectangle,
+  useWindowDimensions,
   Pressable,
   Text,
   TextInput,
@@ -115,13 +116,15 @@ function ZbllHint({
   scramble,
   selected,
   order,
+  custom,
 }: {
   scramble: string;
   selected: Store["selected"];
   order?: Store["solutionOrder"];
+  custom: Store["custom"];
 }) {
   const [show, setShow] = useState(false);
-  const hint = zbllHint(scramble, selected, order);
+  const hint = zbllHint(scramble, selected, order, custom);
   if (!hint) return null;
   if (!show)
     return (
@@ -135,6 +138,9 @@ function ZbllHint({
           <Text style={{ color: color.accent }}>{hint.before} </Text>
         )}
         {hint.moves}
+        {hint.restore && (
+          <Text style={{ color: color.accent }}> {hint.restore}</Text>
+        )}
         {hint.after && (
           <Text style={{ color: color.accent }}> {hint.after}</Text>
         )}
@@ -151,6 +157,31 @@ function Awake() {
     suppressDeactivateWarnings: Platform.OS === "web",
   });
   return null;
+}
+export function TimerBackground({
+  name,
+  opacity,
+  topInset,
+}: {
+  name: string;
+  opacity: number;
+  topInset: number;
+}) {
+  const { height } = useWindowDimensions();
+  const source = useMemo(() => ({ uri: backgroundUri(name) }), [name]);
+  return (
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}
+    >
+      {/* Anchor the photo to the window as the tabs and top inset disappear. */}
+      <Image
+        source={source}
+        style={{ top: -topInset, width: "100%", height, opacity }}
+        resizeMode="cover"
+      />
+    </View>
+  );
 }
 export function Timer({
   viewport: measuredViewport,
@@ -891,7 +922,7 @@ export function Timer({
   }, [blocked, modalOpen, guide?.step, !!activeDraft]);
   if (activeDraft)
     return (
-      <>
+      <View style={{ flex: 1, backgroundColor: color.bg }}>
         <Awake />
         <TournamentAttempt
           draft={activeDraft}
@@ -905,7 +936,7 @@ export function Timer({
             nextScramble();
           }}
         />
-      </>
+      </View>
     );
   const showInspection = inspectionActive.current && phase !== "running";
   const isImmersed = phase === "running" || showInspection;
@@ -966,16 +997,6 @@ export function Timer({
   return (
     <View style={{ flex: 1 }}>
       {(prefs.keepAwake ?? true) && <Awake />}
-      {!!prefs.background && (
-        <Image
-          source={{ uri: backgroundUri(prefs.background) }}
-          style={[
-            StyleSheet.absoluteFill,
-            { opacity: prefs.backgroundOpacity ?? 0.35 },
-          ]}
-          resizeMode="cover"
-        />
-      )}
       <View style={{ flex: 1 }} pointerEvents="box-none">
         <GestureDetector gesture={touch}>
           <View
@@ -1461,6 +1482,7 @@ export function Timer({
               scramble={scramble}
               selected={store.selected}
               order={store.solutionOrder}
+              custom={store.custom}
             />
           )}
           {(event.startsWith("444") ||

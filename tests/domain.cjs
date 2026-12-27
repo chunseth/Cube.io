@@ -107,15 +107,26 @@ test("speed achievements use official times, span sessions, and retract invalid 
     undefined,
   );
 });
-test("daily selection is deterministic, stays fixed, and suppresses 20/8 prior cases", () => {
+test("daily ties can select either end of each pool", (t) => {
+  const date = "2026-10-01";
+  let roll = 0;
+  t.mock.method(Math, "random", () => roll);
+  const first = selectDailies(store(), date);
+  roll = 0.999;
+  const last = selectDailies(store(), date);
+  for (const type of ["OLL", "PLL"]) {
+    const pool = cases.filter((c) => c.type === type);
+    assert.equal(first.daily[date + ":" + type], pool[0].id);
+    assert.equal(last.daily[date + ":" + type], pool.at(-1).id);
+  }
+  assert.deepEqual(selectDailies(first, date).daily, first.daily);
+});
+test("daily selection stays fixed and suppresses 20/8 prior cases", () => {
   let a = store();
-  let b = store();
   const seen = { OLL: [], PLL: [] };
   for (let n = 1; n <= 25; n++) {
     const date = `2026-10-${String(n).padStart(2, "0")}`;
     a = selectDailies(a, date);
-    b = selectDailies(b, date);
-    assert.deepEqual(a.daily, b.daily);
     for (const type of ["OLL", "PLL"]) {
       const chosen = a.daily[`${date}:${type}`];
       const window = type === "OLL" ? 20 : 8;

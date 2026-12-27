@@ -52,27 +52,6 @@ export function scrambleText(solve: Solve) {
     : solve.scramble;
 }
 
-// Preserve existing lowercase wide moves when editing with caps back on.
-export function capitalizeMoves(previous: string, value: string) {
-  let start = 0;
-  while (start < previous.length && previous[start] === value[start]) start++;
-  let end = value.length;
-  let oldEnd = previous.length;
-  while (
-    end > start &&
-    oldEnd > start &&
-    value[end - 1] === previous[oldEnd - 1]
-  ) {
-    end--;
-    oldEnd--;
-  }
-  return (
-    value.slice(0, start) +
-    value.slice(start, end).toUpperCase() +
-    value.slice(end)
-  );
-}
-
 export function readSolution(text: string) {
   const input = text
     .replace(/[’‘′]/g, "'")

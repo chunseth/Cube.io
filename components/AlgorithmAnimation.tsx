@@ -1,10 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import Svg, { Polygon } from "react-native-svg";
 import {
   animationRig,
   projectStickers,
-  turnStickers,
+  advancePlayback,
+  initialPlayback,
+  playbackFrame,
+  seekToMove,
+  togglePlayback,
+  Turn,
 } from "../domain/algorithmAnimation";
 import { color, ui } from "./theme";
 const palette: Record<string, string> = {
@@ -26,6 +38,8 @@ export function AlgorithmPreview({
   type: "OLL" | "PLL" | "ZBLL";
   onClose: () => void;
 }) {
+  const { width, height } = useWindowDimensions();
+  const sideBySide = width >= 530 && height < 510;
   return (
     <View
       style={{
@@ -37,7 +51,7 @@ export function AlgorithmPreview({
         justifyContent: "center",
         alignItems: "center",
         backgroundColor: "#00000088",
-        padding: 20,
+        padding: 16,
       }}
     >
       <Pressable
@@ -56,9 +70,10 @@ export function AlgorithmPreview({
         onStartShouldSetResponder={() => true}
         style={{
           width: "100%",
-          maxWidth: 420,
+          maxWidth: sideBySide ? 680 : 420,
           borderRadius: 24,
-          padding: 20,
+          maxHeight: "100%",
+          padding: 16,
           backgroundColor: color.surface,
           borderWidth: 1,
           borderColor: color.line,
@@ -66,10 +81,30 @@ export function AlgorithmPreview({
           boxShadow: "0 12px 40px #00000066",
         }}
       >
-        <Text style={[ui.label, { textAlign: "center" }]}>
-          {title} · Algorithm preview
-        </Text>
-        <AlgorithmAnimation algorithm={algorithm} type={type} />
+        <View style={ui.between}>
+          <Text style={[ui.label, { marginBottom: 0, flex: 1 }]}>
+            {title} · Algorithm preview
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close preview"
+            onPress={onClose}
+            hitSlop={8}
+            style={{ padding: 6 }}
+          >
+            <Ionicons name="close" size={22} color={color.muted} />
+          </Pressable>
+        </View>
+        <AlgorithmAnimation
+          key={algorithm}
+          algorithm={algorithm}
+          type={type}
+          sideBySide={sideBySide}
+          cubeSize={Math.min(
+            240,
+            Math.max(90, height - (sideBySide ? 120 : 370)),
+          )}
+        />
       </View>
     </View>
   );
@@ -78,7 +113,11 @@ export function AlgorithmPreview({
 function AlgorithmAnimation({
   algorithm,
   type,
+  sideBySide,
+  cubeSize,
 }: {
+  sideBySide: boolean;
+  cubeSize: number;
   algorithm: string;
   type: "OLL" | "PLL" | "ZBLL";
 }) {
@@ -89,62 +128,54 @@ function AlgorithmAnimation({
       return null;
     }
   }, [algorithm, type]);
-  const [elapsed, setElapsed] = useState(0);
+  const [state, setState] = useState(initialPlayback);
+  const length = rig ? rig.turns.length + rig.returnTurns.length : 0;
+  const running = state.mode !== "paused";
+  const seek = useCallback(
+    (move: number) => {
+      setState((current) => seekToMove(current, move, length));
+    },
+    [length],
+  );
+
   useEffect(() => {
+    if (!running || !length) return;
     let request: number;
-    const start = performance.now();
+    let previous = performance.now();
     const tick = () => {
-      setElapsed(performance.now() - start);
+      const now = performance.now();
+      const delta = now - previous;
+      previous = now;
+      setState((current) => advancePlayback(current, delta, length));
       request = requestAnimationFrame(tick);
     };
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
-  }, [rig]);
+  }, [running, length]);
+
   if (!rig)
     return (
       <Text style={ui.error}>
         This algorithm contains unsupported move notation.
       </Text>
     );
-  const duration = 560,
-    lead = 700,
-    end = 1300;
-  const time =
-    elapsed %
-    (lead + (rig.turns.length + rig.returnTurns.length) * duration + end);
-  const position = Math.max(0, (time - lead) / duration);
-  const index = Math.min(rig.turns.length, Math.floor(position));
-  const fraction = position - index;
-  const eased = fraction * fraction * (3 - 2 * fraction);
-  let visibleStickers =
-    index < rig.turns.length
-      ? turnStickers(rig.frames[index], rig.turns[index], eased)
-      : rig.frames[index];
-  if (position >= rig.turns.length && rig.returnTurns.length) {
-    const returnPosition = position - rig.turns.length;
-    const returnIndex = Math.min(
-      rig.returnTurns.length,
-      Math.floor(returnPosition),
-    );
-    const progress = returnPosition - returnIndex;
-    visibleStickers =
-      returnIndex < rig.returnTurns.length
-        ? turnStickers(
-            rig.returnFrames[returnIndex],
-            rig.returnTurns[returnIndex],
-            progress * progress * (3 - 2 * progress),
-          )
-        : rig.returnFrames[returnIndex];
-  }
-  const stickers = projectStickers(visibleStickers);
+  const { stickers, move, complete } = playbackFrame(rig, state);
+  const action = running ? "Pause" : complete ? "Replay" : "Play";
   return (
     <View
-      pointerEvents="none"
-      accessibilityLabel={`${type} hollow cube animation: ${algorithm}`}
-      style={{ alignItems: "center", paddingVertical: 10 }}
+      style={{
+        flexShrink: 1,
+        flexDirection: sideBySide ? "row" : "column",
+        alignItems: "center",
+      }}
     >
-      <Svg width="100%" height={240} viewBox="-140 -125 280 250">
-        {stickers.map((s) => (
+      <Svg
+        accessibilityLabel={`${type} hollow cube animation: ${algorithm}`}
+        width={sideBySide ? "40%" : "100%"}
+        height={cubeSize}
+        viewBox="-140 -134 280 268"
+      >
+        {projectStickers(stickers).map((s) => (
           <Polygon
             key={s.id}
             points={s.points}
@@ -157,32 +188,115 @@ function AlgorithmAnimation({
           />
         ))}
       </Svg>
-      <Text style={[ui.text, { textAlign: "center", lineHeight: 26 }]}>
-        {rig.turns.map((t, i) => (
-          <Text
-            key={i}
-            style={
-              i === index && time >= lead
-                ? {
-                    color: "#162231",
-                    backgroundColor: palette.U,
-                    fontWeight: "700",
-                  }
-                : undefined
-            }
+      <View
+        style={{
+          width: sideBySide ? "60%" : "100%",
+          flexShrink: 1,
+          alignItems: "center",
+          maxHeight: sideBySide ? cubeSize : undefined,
+        }}
+      >
+        <View style={[ui.row, { marginVertical: 10, flexWrap: "nowrap" }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go to starting position"
+            onPress={() => seek(0)}
+            style={[ui.chip, { justifyContent: "center" }]}
           >
-            {t.token}{" "}
+            <Ionicons name="play-skip-back" size={16} color={color.accent} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={action}
+            onPress={() =>
+              setState((current) => togglePlayback(current, length))
+            }
+            style={[
+              ui.button,
+              ui.row,
+              { minWidth: 98, paddingVertical: 10, gap: 6 },
+            ]}
+          >
+            <Ionicons
+              name={running ? "pause" : complete ? "refresh" : "play"}
+              size={16}
+              color={color.accent}
+            />
+            <Text style={ui.buttonText}>{action}</Text>
+          </Pressable>
+          <Text style={[ui.subtitle, { fontVariant: ["tabular-nums"] }]}>
+            {move} / {rig.turns.length}
+            {state.mode === "seeking" ? " · 3×" : ""}
           </Text>
-        ))}
-      </Text>
-      <Text style={[ui.badge, { marginTop: 8 }]}>
-        {time < lead
-          ? "Starting position"
-          : index === rig.turns.length
-            ? "Complete · replaying"
-            : `Move ${index + 1} of ${rig.turns.length}`}{" "}
-        · tap outside to close
-      </Text>
+        </View>
+        <Text style={[ui.badge, { marginBottom: 10 }]}>
+          Tap a move to pause after it
+        </Text>
+        <MoveButtons turns={rig.turns} move={move} seek={seek} />
+      </View>
     </View>
   );
 }
+
+const MoveButtons = memo(function MoveButtons({
+  turns,
+  move,
+  seek,
+}: {
+  turns: Turn[];
+  move: number;
+  seek: (move: number) => void;
+}) {
+  return (
+    <ScrollView
+      style={{ width: "100%", flexGrow: 0 }}
+      contentContainerStyle={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        gap: 4,
+      }}
+    >
+      {turns.map(({ token }, i) => {
+        const active = i + 1 === move;
+        return (
+          <Pressable
+            key={i}
+            accessibilityRole="button"
+            accessibilityLabel={`Move ${i + 1}, ${token}`}
+            accessibilityState={{ selected: active }}
+            onPress={() => seek(i + 1)}
+            style={({ pressed }) => ({
+              minWidth: 40,
+              minHeight: 42,
+              justifyContent: "center",
+              alignItems: "center",
+              borderRadius: 10,
+              backgroundColor: active
+                ? palette.U
+                : pressed
+                  ? color.blue
+                  : color.bg,
+            })}
+          >
+            <Text
+              style={[
+                ui.text,
+                {
+                  fontWeight: "600",
+                  color: active
+                    ? color.surface
+                    : i < move
+                      ? color.muted
+                      : color.ink,
+                },
+              ]}
+            >
+              {token}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+});

@@ -1,5 +1,34 @@
 import { Session, Store } from "./models";
 export const DEFAULT_SESSION_NAME = "Default Session";
+export const SESSION_NAME_LIMIT = 50;
+
+function nameKey(name: string) {
+  return name.trim().replace(/\s+/g, " ").normalize().toLowerCase();
+}
+
+export function sessionNameSuggestion(
+  sessions: Session[],
+  name: string,
+  editingId?: string,
+): string | undefined {
+  const taken = new Set(
+    sessions.filter((s) => s.id !== editingId).map((s) => nameKey(s.name)),
+  );
+  if (!taken.has(nameKey(name))) return;
+
+  for (let n = 2; ; n++) {
+    const suffix = " " + n;
+    // Leave room for the suffix without splitting a UTF-16 surrogate pair.
+    const base = name
+      .trim()
+      .slice(0, SESSION_NAME_LIMIT - suffix.length)
+      .replace(/[\uD800-\uDBFF]$/, "")
+      .trimEnd();
+    const suggestion = base + suffix;
+    if (!taken.has(nameKey(suggestion))) return suggestion;
+  }
+}
+
 export const PRACTICE_SESSIONS = [
   { id: "oll-practice", name: "OLL Practice" },
   { id: "pll-practice", name: "PLL Practice" },

@@ -1,6 +1,7 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useResponsiveLayout } from "./responsive";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useReducedMotion } from "react-native-reanimated";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -9,6 +10,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -61,19 +63,59 @@ export function BackButton({ onPress }: { onPress: () => void }) {
     </Pressable>
   );
 }
-export function Sheet({
-  overlay,
-  closeLabel = "Cancel",
-  title,
-  children,
-  onClose,
-}: {
+type SheetProps = {
   title: string;
   closeLabel?: string;
   overlay?: React.ReactNode;
   children: React.ReactNode;
   onClose: () => void;
-}) {
+};
+
+function SheetDetail(props: SheetProps) {
+  const reducedMotion = useReducedMotion();
+  const opacity = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
+  useEffect(() => {
+    if (reducedMotion) return;
+    const fade = Animated.timing(opacity, {
+      toValue: 1,
+      duration: 150,
+      useNativeDriver: true,
+    });
+    fade.start();
+    return () => fade.stop();
+  }, [opacity, reducedMotion]);
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, { opacity }]}>
+      <SheetLayer {...props} />
+    </Animated.View>
+  );
+}
+
+export function Sheet({
+  detail,
+  ...props
+}: SheetProps & { detail?: SheetProps }) {
+  return (
+    <Modal
+      transparent
+      animationType="fade"
+      onRequestClose={detail?.onClose ?? props.onClose}
+    >
+      <SheetLayer {...props} covered={!!detail} />
+      {detail && <SheetDetail {...detail} />}
+      <AchievementBanner />
+    </Modal>
+  );
+}
+
+function SheetLayer({
+  overlay,
+  closeLabel = "Cancel",
+  title,
+  children,
+  onClose,
+  covered = false,
+}: SheetProps & { covered?: boolean }) {
   const layout = useResponsiveLayout();
   const insets = useSafeAreaInsets();
   const scrollAtTop = useRef(true);
@@ -119,8 +161,14 @@ export function Sheet({
     [onClose, sheetY],
   );
   return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
+    <View
+      style={{ flex: 1 }}
+      pointerEvents={covered ? "none" : "auto"}
+      aria-hidden={covered}
+      {...(Platform.OS === "web" && covered ? { inert: true } : {})}
+    >
       <KeyboardAvoidingView
+        enabled={!covered}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{
           flex: 1,
@@ -196,9 +244,8 @@ export function Sheet({
           </ScrollView>
         </Animated.View>
         {overlay}
-        <AchievementBanner />
       </KeyboardAvoidingView>
-    </Modal>
+    </View>
   );
 }
 export function Stat({ label, value }: { label: string; value: string }) {

@@ -185,3 +185,76 @@ export function projectStickers(stickers: Sticker[]) {
     }))
     .sort((a, b) => a.depth - b.depth);
 }
+
+// The playhead is measured in milliseconds. Whole turns are exact boundaries,
+// including when reversing a seek halfway through a turn.
+const turnMs = 560;
+const leadMs = 700;
+const holdMs = 1300;
+export type Playback =
+  | { time: number; mode: "paused" | "playing" }
+  | { time: number; mode: "seeking"; target: number };
+
+export const initialPlayback: Playback = { time: -leadMs, mode: "playing" };
+
+export function togglePlayback(state: Playback, length: number): Playback {
+  if (state.mode !== "paused") return { time: state.time, mode: "paused" };
+  if (state.time >= length * turnMs) return initialPlayback;
+  return { time: state.time, mode: "playing" };
+}
+
+export function seekToMove(
+  state: Playback,
+  move: number,
+  length: number,
+): Playback {
+  const time = Math.max(0, Math.min(state.time, length * turnMs));
+  const target = move * turnMs;
+  return time === target
+    ? { time, mode: "paused" }
+    : { time, mode: "seeking", target };
+}
+
+export function advancePlayback(
+  state: Playback,
+  deltaMs: number,
+  length: number,
+): Playback {
+  if (state.mode === "paused") return state;
+  if (state.mode === "seeking") {
+    const distance = state.target - state.time;
+    const step = deltaMs * 3;
+    if (Math.abs(distance) <= step)
+      return { time: state.target, mode: "paused" };
+    return { ...state, time: state.time + Math.sign(distance) * step };
+  }
+  const cycle = leadMs + length * turnMs + holdMs;
+  return {
+    time: ((state.time + deltaMs + leadMs) % cycle) - leadMs,
+    mode: "playing",
+  };
+}
+
+export function playbackFrame(
+  rig: ReturnType<typeof animationRig>,
+  state: Playback,
+) {
+  const count = rig.turns.length;
+  const position = Math.max(0, state.time / turnMs);
+  const returning = position >= count;
+  const frames = returning ? rig.returnFrames : rig.frames;
+  const turns = returning ? rig.returnTurns : rig.turns;
+  const local = returning ? position - count : position;
+  const index = Math.min(turns.length, Math.floor(local));
+  const fraction = local - index;
+  const eased = fraction * fraction * (3 - 2 * fraction);
+  const stickers =
+    fraction && turns[index]
+      ? turnStickers(frames[index], turns[index], eased)
+      : frames[index];
+  return {
+    stickers,
+    move: Math.min(count, Math.ceil(position)),
+    complete: position >= count + rig.returnTurns.length,
+  };
+}

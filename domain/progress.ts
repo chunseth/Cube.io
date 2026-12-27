@@ -149,7 +149,7 @@ export function selectDailies(store: Store, date = localDate()): Store {
         )
       );
     };
-    eligible.sort((a, b) => {
+    const compare = (a: (typeof pool)[number], b: (typeof pool)[number]) => {
       const ma = metrics(a.id),
         mb = metrics(b.id);
       if (allPracticed && ma.pb !== mb.pb) return (mb.pb ?? 0) - (ma.pb ?? 0);
@@ -157,10 +157,12 @@ export function selectDailies(store: Store, date = localDate()): Store {
       if (scoreDiff) return scoreDiff;
       const la = history.find(([k, v]) => v === a.id)?.[0] ?? "",
         lb = history.find(([k, v]) => v === b.id)?.[0] ?? "";
-      return la.localeCompare(lb) || a.id.localeCompare(b.id);
-    });
-    if (eligible[0]) {
-      daily[key] = eligible[0].id;
+      return la.localeCompare(lb);
+    };
+    const first = eligible.sort(compare)[0];
+    if (first) {
+      const tied = eligible.filter((item) => compare(item, first) === 0);
+      daily[key] = tied[Math.floor(Math.random() * tied.length)].id;
       changed = true;
     }
   }

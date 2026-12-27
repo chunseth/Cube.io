@@ -87,3 +87,109 @@ test("daily selections learn each case once and deselecting keeps progress", () 
     assert.deepEqual(store.learned, [item.id]);
   }
 });
+
+const { checkSolution, deleteCustomSolution } = load("solutionOrder");
+const customCases = [
+  cases[0],
+  cases.find((c) => c.id === "pll-aa"),
+  zbllCases[0],
+];
+
+test("custom entries require proper notation and must solve the selected case", () => {
+  for (const item of customCases) {
+    const alg = item.algorithms[0];
+    for (const bad of [
+      "",
+      "   ",
+      "()",
+      "(" + alg,
+      alg + " )",
+      "() " + alg,
+      "Q " + alg,
+      "R'' " + alg,
+      "R4 " + alg,
+      "Mw " + alg,
+      "RUR' " + alg,
+      "R",
+      "U2",
+      ...customCases.filter((c) => c !== item).map((c) => c.algorithms[0]),
+    ]) {
+      assert.ok(checkSolution(item, bad).error, item.id + " " + bad);
+      assert.equal(selectSolution(empty, item, bad, true), empty);
+    }
+    assert.match(checkSolution(item, "Q").error, /Unsupported move/);
+    assert.match(checkSolution(item, "R").error, /don’t solve/);
+    assert.ok(checkSolution({ ...item, setup: "" }, alg).error);
+    const input = " (Rw  Rw’ ) " + alg.replaceAll("'", "′");
+    const saved = selectSolution(empty, item, input, true);
+    assert.deepEqual(saved.custom[item.id], ["r r' " + alg]);
+    assert.equal(
+      selectSolution(empty, item, "(" + alg + ")", true).custom[item.id],
+      undefined,
+    );
+  }
+});
+
+test("deleting a custom solution removes only that entry from bookmarks and manual order", () => {
+  for (const item of customCases) {
+    const [a, b] = item.algorithms;
+    const moves = "U " + a;
+    const other = "U2 " + b;
+    let store = selectSolution(
+      { ...empty, learned: [item.id] },
+      item,
+      other,
+      true,
+    );
+    store = selectSolution(store, item, a);
+    store = selectSolution(store, item, moves, true);
+    store = moveSolution(store, item, moves, 1);
+    const order = orderedSolutions(store, item);
+    assert.equal(deleteCustomSolution(store, item, a), store);
+    assert.equal(deleteCustomSolution(store, item, "missing"), store);
+    const saved = deleteCustomSolution(store, item, moves);
+    assert.deepEqual(saved.custom[item.id], [other]);
+    assert.deepEqual(saved.selected[item.id], [a, other]);
+    assert.deepEqual(
+      saved.solutionOrder[item.id],
+      order.filter((m) => m !== moves),
+    );
+    assert.deepEqual(saved.learned, [item.id]);
+    assert.ok(store.custom[item.id].includes(moves));
+    const restored = { ...saved, ...restoreCatalog(saved) };
+    assert.deepEqual(
+      orderedSolutions(restored, item),
+      saved.solutionOrder[item.id],
+    );
+    assert.ok(!deleteCustomSolution(restored, item, other).custom[item.id]);
+  }
+});
+
+test("custom ZBLL hints use the timed alignment and skip invalid legacy entries", () => {
+  const Cube = require("../vendor/cubejs");
+  const item = zbllCases[0];
+  const scramble = item.setup + " U2";
+  const moves = "U " + item.algorithms[0] + " x";
+  const saved = { [item.id]: ["R", moves] };
+  const hint = zbllHint(scramble, saved, {}, saved);
+  assert.equal(hint.moves, moves);
+  assert.ok(
+    new Cube()
+      .move(scramble)
+      .move(hint.before)
+      .move(hint.moves)
+      .move(hint.restore)
+      .move(hint.after)
+      .isSolved(),
+  );
+  assert.equal(zbllHint(scramble, {}, saved, saved).moves, moves);
+  assert.equal(zbllHint(scramble, saved, saved, {}).moves, item.algorithms[0]);
+});
+
+test("custom algorithms preserve mixed-case face and wide turns", () => {
+  const item = cases[0];
+  const input = "r U U' r' " + item.algorithms[0];
+  const saved = selectSolution(empty, item, input, true);
+  assert.deepEqual(saved.custom[item.id], [input]);
+  assert.deepEqual(saved.selected[item.id], [input]);
+});

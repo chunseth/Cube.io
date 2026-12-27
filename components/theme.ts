@@ -46,6 +46,7 @@ export const ui = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
+    alignContent: "center",
     gap: 10,
     flexWrap: "wrap",
   },
@@ -86,6 +87,7 @@ export const ui = StyleSheet.create({
   divider: { height: 1, backgroundColor: color.line, marginVertical: 18 },
   chip: {
     minHeight: 44,
+    justifyContent: "center",
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,

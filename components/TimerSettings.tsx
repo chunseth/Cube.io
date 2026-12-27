@@ -52,6 +52,7 @@ export function TimerSettings({
       <Text style={[ui.text, { fontSize: 16, flex: 1 }]}>{label}</Text>
       <Switch
         accessibilityLabel={label}
+        style={{ alignSelf: "center" }}
         value={Boolean(prefs[key] ?? defaultValue)}
         onValueChange={(v) => change({ [key]: v })}
         trackColor={{ false: color.line, true: color.accent }}

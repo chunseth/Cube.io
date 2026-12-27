@@ -1,11 +1,40 @@
 import type { Case, Store } from "./models";
+import { normalizeMoves, solutionAlignment } from "./lastLayer";
 
-type Solutions = Pick<Case, "id" | "algorithms">;
+type Solutions = Pick<Case, "id" | "algorithms" | "setup"> & {
+  type: "OLL" | "PLL" | "ZBLL";
+};
 type Preferences = Pick<Store, "custom" | "selected" | "solutionOrder">;
+
+export function checkSolution(item: Solutions, input: string) {
+  let moves: string;
+  try {
+    moves = normalizeMoves(input);
+  } catch (error) {
+    return {
+      error:
+        error instanceof Error ? error.message : "Check the move notation.",
+    };
+  }
+  if (!moves) return { error: "Enter moves separated by spaces." };
+  if (!item.setup.trim()) return { error: "This case needs a setup first." };
+  const alignment = solutionAlignment(item.setup, moves, item.type);
+  if (!alignment)
+    return { error: `These moves don’t solve this ${item.type} case.` };
+  const { before, restore, after } = alignment;
+  return {
+    moves,
+    ...alignment,
+    sequence: [before, moves, restore, after].filter(Boolean).join(" "),
+  };
+}
 
 // Move strings are stable across catalog updates. Append new choices and
 // ignore old ones without changing the shared case or its setup.
-export function orderedSolutions(store: Preferences, item: Solutions) {
+export function orderedSolutions(
+  store: Preferences,
+  item: Pick<Solutions, "id" | "algorithms">,
+) {
   const { id, algorithms } = item;
   const available = new Set([...algorithms, ...(store.custom[id] ?? [])]);
   const preferred = store.solutionOrder?.[id] ?? store.selected[id] ?? [];
@@ -21,6 +50,11 @@ export function selectSolution(
   addCustom = false,
 ): Store {
   const { id } = item;
+  if (addCustom) {
+    const checked = checkSolution(item, moves);
+    if (!("moves" in checked)) return store;
+    moves = checked.moves;
+  }
   const previous = store.selected[id] ?? [];
   const select = addCustom || !previous.includes(moves);
   const remaining = previous.filter((a) => a !== moves);
@@ -45,6 +79,28 @@ export function selectSolution(
     };
   }
   return next;
+}
+
+export function deleteCustomSolution(
+  store: Store,
+  item: Solutions,
+  moves: string,
+): Store {
+  const { id, algorithms } = item;
+  if (algorithms.includes(moves) || !store.custom[id]?.includes(moves))
+    return store;
+  const remove = (lists: Record<string, string[]>) => {
+    if (!lists[id]?.includes(moves)) return lists;
+    const next = { ...lists, [id]: lists[id].filter((m) => m !== moves) };
+    if (!next[id].length) delete next[id];
+    return next;
+  };
+  return {
+    ...store,
+    custom: remove(store.custom),
+    selected: remove(store.selected),
+    solutionOrder: store.solutionOrder && remove(store.solutionOrder),
+  };
 }
 
 export function selectDailySolution(
