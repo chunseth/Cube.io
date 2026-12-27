@@ -14,6 +14,7 @@ import { Store } from "../domain/models";
 import { formatTime, formatAverage, resultMs } from "../domain/statistics";
 import {
   practiceSingleRecords,
+  practiceCaseTitle,
   rollingAverageSeries,
   solveAxisTicks,
   bestAverageRecord,
@@ -30,6 +31,7 @@ export function Progress({ store }: { store: Store }) {
   const [selected, setSelected] = useState<{
     sessionId: string;
     window: number;
+    slowestCase?: boolean;
   } | null>(null);
   const averages = useMemo(
     () =>
@@ -39,11 +41,21 @@ export function Progress({ store }: { store: Store }) {
       })),
     [session.solves],
   );
-  const { bestSingle, worstSingle } = practiceSingleRecords(session.solves);
-  const singleRecord: AverageRecord | null = bestSingle
+  const practice = trainer(eventOf(session));
+  const { bestSingle, worstSingle, bestCaseId, worstCaseId } = useMemo(
+    () => practiceSingleRecords(session.solves, practice, store.attempts),
+    [session.solves, practice, store.attempts],
+  );
+  const bestTitle = practiceCaseTitle(bestCaseId, store.cases);
+  const worstTitle = practiceCaseTitle(worstCaseId, store.cases);
+  const single =
+    selected?.sessionId === session.id && selected.slowestCase
+      ? worstSingle
+      : bestSingle;
+  const singleRecord: AverageRecord | null = single
     ? {
-        value: resultMs(bestSingle),
-        entries: [{ solve: bestSingle, solveNumber: 0, excluded: false }],
+        value: resultMs(single),
+        entries: [{ solve: single, solveNumber: 0, excluded: false }],
       }
     : null;
   const selectedRecord =
@@ -52,12 +64,20 @@ export function Progress({ store }: { store: Store }) {
         ? singleRecord
         : averages.find((a) => a.window === selected.window)?.record
       : null;
-  const practice = trainer(eventOf(session));
+
   const details =
     selectedRecord && selected ? (
       <ProgressDetails
         record={selectedRecord}
         window={selected.window}
+        caseLabel={
+          practice
+            ? selected.slowestCase
+              ? "Worst Case"
+              : "Best Case"
+            : undefined
+        }
+        caseTitle={selected.slowestCase ? worstTitle : bestTitle}
         event={eventOf(session)}
         bright={store.preferences.bright}
         onClose={() => setSelected(null)}
@@ -83,25 +103,52 @@ export function Progress({ store }: { store: Store }) {
             }}
           >
             {[
-              { label: "BEST SINGLE", solve: bestSingle },
-              ...(session.solves.length > 1
-                ? [{ label: "WORST SINGLE", solve: worstSingle }]
+              {
+                label: "Best Case",
+                title: bestTitle,
+                solve: bestSingle,
+                slowestCase: false,
+              },
+              ...(session.solves.length > 1 && worstSingle
+                ? [
+                    {
+                      label: "Worst Case",
+                      title: worstTitle,
+                      solve: worstSingle,
+                      slowestCase: true,
+                    },
+                  ]
                 : []),
-            ].map(({ label, solve }) => (
+            ].map(({ label, title, solve, slowestCase }) => (
               <Pressable
                 key={label}
                 accessibilityRole="button"
-                accessibilityLabel={`View ${label.toLowerCase()} scramble`}
-                disabled={label !== "BEST SINGLE" || !solve}
+                accessibilityLabel={`View ${label.toLowerCase()} scramble${title ? ", " + title : ""}`}
+                disabled={!solve}
                 onPress={() =>
-                  setSelected({ sessionId: session.id, window: 1 })
+                  setSelected({ sessionId: session.id, window: 1, slowestCase })
                 }
                 style={[
                   ui.card,
                   { flex: 1, alignItems: "center", marginBottom: 0 },
                 ]}
               >
-                <Text style={ui.label}>{label}</Text>
+                <Text style={ui.label}>{label.toUpperCase()}</Text>
+                {title && (
+                  <Text
+                    style={[
+                      ui.text,
+                      {
+                        textAlign: "center",
+                        fontSize: 18,
+                        fontWeight: "600",
+                        marginBottom: 4,
+                      },
+                    ]}
+                  >
+                    {title}
+                  </Text>
+                )}
                 <Text
                   style={{
                     fontFamily: "Digital",

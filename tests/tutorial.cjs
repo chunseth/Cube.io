@@ -1,8 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { practiceReducer, targetTab } = require("../scripts/load-domain.cjs")(
-  "tutorial",
-);
+const { practiceReducer, targetTab, guidedSwipe } =
+  require("../scripts/load-domain.cjs")("tutorial");
 
 function start() {
   return {
@@ -30,7 +29,13 @@ const solve = (source) =>
     ...s,
     sessions: s.sessions.map((session) =>
       session.id === s.activeSessionId
-        ? { ...session, solves: [{ source, timeMs: 1243 }] }
+        ? {
+            ...session,
+            solves: [
+              { id: source, source, timeMs: 1243, penalty: "none" },
+              ...session.solves,
+            ],
+          }
         : session,
     ),
   }));
@@ -51,7 +56,40 @@ test("practice requires a timed solve, a visit to Session and a different event"
   const review = practiceReducer(timed, tab("Session"));
   assert.equal(practiceReducer(review, tab("Timer")), review);
   const reviewed = practiceReducer(review, { type: "reviewed" });
-  const picker = practiceReducer(reviewed, tab("Timer"));
+  const entry = practiceReducer(reviewed, tab("Timer"));
+  assert.equal(entry.step, "stackmat");
+  assert.equal(guidedSwipe(entry.step).key, "ArrowDown");
+  assert.equal(practiceReducer(entry, solve("timer")), entry);
+  const penalty = practiceReducer(entry, solve("manual"));
+  assert.equal(penalty.step, "penalty");
+  assert.equal(guidedSwipe(penalty.step).key, "ArrowUp");
+  assert.equal(
+    practiceReducer(
+      penalty,
+      update((s) => s),
+    ),
+    penalty,
+  );
+  const choosePenalty = (value) =>
+    practiceReducer(
+      penalty,
+      update((s) => ({
+        ...s,
+        sessions: s.sessions.map((session) => ({
+          ...session,
+          solves: session.solves.map((solve) =>
+            solve.id === "manual" ? { ...solve, penalty: value } : solve,
+          ),
+        })),
+      })),
+    );
+  for (const value of ["+2", "DNF", "none"]) {
+    const result = choosePenalty(value);
+    assert.equal(result.step, "create");
+    assert.equal(result.store.sessions[0].solves[0].penalty, value);
+    assert.equal(result.store.sessions[0].solves[1].penalty, "none");
+  }
+  const picker = choosePenalty("+2");
   assert.equal(picker.step, "create");
   for (const event of ["333", "oll", "pll"])
     assert.equal(practiceReducer(picker, create(event)), picker);

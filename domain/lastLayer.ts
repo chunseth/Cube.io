@@ -150,3 +150,64 @@ export function solutionVariant(moves: string) {
   if (/[Ll]/.test(moves) && !/[Rr]/.test(moves)) return "Left-handed";
   return "Right-handed";
 }
+
+// A last-layer setup leaves the bottom two layers solved. Conjugating it
+// by y is therefore equivalent to conjugating it by U. Keep an opening
+// y as a U turn and express the remaining moves in the new frame.
+export function trainerSetup(input: string): string {
+  if (!input.includes("y")) return input;
+  const normalized = normalizeMoves(input);
+  const tokens = normalized.split(" ");
+  const power = (move: string) =>
+    move.endsWith("2") ? 2 : move.endsWith("'") ? 3 : 1;
+  const suffix = ["", "", "2", "'"];
+  const rotate: Record<string, string> = {
+    F: "R",
+    R: "B",
+    B: "L",
+    L: "F",
+    f: "r",
+    r: "b",
+    b: "l",
+    l: "f",
+    x: "-z",
+    z: "x",
+    M: "S",
+    S: "-M",
+  };
+  const convert = (opening: number) => {
+    const moves: string[] = [];
+    let frame = (4 - opening) % 4;
+    if (opening) moves.push(AUFS[opening]);
+    for (const token of tokens) {
+      let face = token[0],
+        turns = power(token);
+      if (face === "y") {
+        frame = (frame + turns) % 4;
+        continue;
+      }
+      for (let i = 0; i < frame; i++) {
+        const mapped = rotate[face] ?? face;
+        if (mapped.startsWith("-")) turns = 4 - turns;
+        face = mapped.slice(-1);
+      }
+      moves.push(face + suffix[turns]);
+    }
+    if (opening) moves.push(AUFS[4 - opening]);
+    return moves.join(" ");
+  };
+  if (tokens[0].startsWith("y") && !new Cube().move(normalized).upright()) {
+    const result = convert(power(tokens[0]));
+    if (!result.includes("S")) return result;
+  }
+  return convert(0);
+}
+
+export function xRotationHint(scramble: string): string | null {
+  const moves = scramble.split(/\s+/);
+  const index = moves.findIndex((move) => /^x[2']?$/.test(move));
+  if (index < 0) return null;
+  const colors = ["yellow", "orange", "green", "white", "red", "blue"];
+  const { center } = new Cube().move(moves.slice(0, index + 1).join(" "));
+  return `After ${moves[index]}, face the ${colors[center[2]]} center with ${colors[center[0]]} on top.`;
+}

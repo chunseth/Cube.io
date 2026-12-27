@@ -12,7 +12,7 @@ import {
   selectSolution,
   selectDailySolution,
 } from "../domain/solutionOrder";
-import { solutionVariant } from "../domain/lastLayer";
+import { solutionVariant, trainerSetup } from "../domain/lastLayer";
 import { Case, Store } from "../domain/models";
 import { UpdateStore } from "../domain/achievements";
 import { color, ui } from "./theme";
@@ -29,7 +29,7 @@ export function SetupMoves({ moves }: { moves: string }) {
           { textAlign: "center", color: color.green, lineHeight: 24 },
         ]}
       >
-        {moves}
+        {trainerSetup(moves)}
       </Text>
       <Text style={[ui.subtitle, { textAlign: "center", marginTop: 8 }]}>
         Start with yellow on top and green in front.

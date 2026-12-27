@@ -27,7 +27,7 @@ test("ZBLL decks cover the entire selected family or group once per shuffle", ()
       const seen = [];
       for (let j = 0; j < ids.length; j++) {
         const scramble = next();
-        assert.doesNotMatch(scramble, /[SE]/);
+        assert.doesNotMatch(scramble, /[SEy]/);
         const current = identifyZbll(scramble);
         assert.ok(current, scramble);
         assert.notEqual(current.id, last);

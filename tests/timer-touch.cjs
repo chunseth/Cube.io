@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { timerTouchIntent, GESTURE_LOCK_MS, HOLD_MS } =
+const { isPenaltySwipe, timerTouchIntent, GESTURE_LOCK_MS, HOLD_MS } =
   require("../scripts/load-domain.cjs")("timer/engine");
 
 test("swipes must start before the 150 ms hold boundary", () => {
@@ -28,7 +28,7 @@ test("movement in any direction stays a hold after lock, including after green r
   ]) {
     let intent = timerTouchIntent("pending", 150, 0);
     for (const elapsed of [151, HOLD_MS - 1, HOLD_MS, HOLD_MS + 1000]) {
-      intent = timerTouchIntent(intent, elapsed, Math.hypot(x, y));
+      intent = timerTouchIntent(intent, elapsed, x, y);
       assert.equal(intent, "hold");
     }
   }
@@ -50,4 +50,29 @@ test("an early committed swipe remains a swipe even when released after 150 ms",
 test("a fresh contact can swipe after a previous contact locked to a hold", () => {
   assert.equal(timerTouchIntent("pending", 200, 400), "hold");
   assert.equal(timerTouchIntent("pending", 20, 40), "swipe");
+});
+
+test("upward drift keeps the hold active even with sideways movement", () => {
+  let intent = timerTouchIntent("pending", 50, 0, -32);
+  assert.equal(intent, "pending");
+  intent = timerTouchIntent(intent, 140, 25, -48);
+  assert.equal(intent, "pending");
+  assert.equal(timerTouchIntent(intent, 150, 25, -60), "hold");
+});
+
+test("penalties require a deliberate upward swipe through release", () => {
+  assert.equal(timerTouchIntent("pending", 120, 10, -49), "swipe");
+  assert.equal(isPenaltySwipe(10, -49), true);
+  assert.equal(isPenaltySwipe(10, -24), false);
+  assert.equal(isPenaltySwipe(0, 0), false);
+});
+
+test("downward and sideways swipes retain their original sensitivity", () => {
+  for (const [dx, dy] of [
+    [0, 29],
+    [29, 0],
+    [-29, 0],
+  ]) {
+    assert.equal(timerTouchIntent("pending", 60, dx, dy), "swipe");
+  }
 });

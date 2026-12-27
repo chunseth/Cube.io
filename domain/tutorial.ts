@@ -10,6 +10,8 @@ export const steps = {
   session: { tab: "Timer", target: "Session" },
   review: { tab: "Session" },
   timer: { tab: "Session", target: "Timer" },
+  stackmat: { tab: "Timer" },
+  penalty: { tab: "Timer" },
   create: { tab: "Timer" },
   swipe: { tab: "Timer" },
   inspect: { tab: "Timer" },
@@ -22,6 +24,35 @@ export const steps = {
 } as const satisfies Record<string, { tab: Tab; target?: Tab }>;
 
 export type Step = keyof typeof steps;
+const swipeSteps = {
+  stackmat: {
+    key: "ArrowDown",
+    x: 0,
+    y: 80,
+    label: "Swipe down ↓",
+    action: "Enter Stackmat time",
+  },
+  penalty: {
+    key: "ArrowUp",
+    x: 0,
+    y: -80,
+    label: "Swipe up ↑",
+    action: "Change penalty",
+  },
+  swipe: {
+    key: "ArrowRight",
+    x: 80,
+    y: 0,
+    label: "Swipe right →",
+    action: "New scramble",
+  },
+};
+export function guidedSwipe(step?: Step) {
+  return step === "stackmat" || step === "penalty" || step === "swipe"
+    ? swipeSteps[step]
+    : undefined;
+}
+
 export type Practice = { step: Step; store: Store };
 export type PracticeAction =
   | { type: "tab"; tab: Tab }
@@ -49,7 +80,7 @@ export function practiceReducer(
       if (targetTab(step) !== action.tab) return state;
       const after = {
         Session: "review",
-        Timer: "create",
+        Timer: "stackmat",
         Algorithms: "learn",
         Train: "trainer",
       } as const;
@@ -88,6 +119,22 @@ export function practiceReducer(
       const next = action.change(store);
       const session = next.sessions.find((s) => s.id === next.activeSessionId);
       if (!session) return state;
+      const latest = session.solves[0];
+      const previous = store.sessions.find((s) => s.id === session.id)
+        ?.solves[0];
+      if (
+        step === "stackmat" &&
+        latest?.source === "manual" &&
+        latest.id !== previous?.id
+      )
+        return { step: "penalty", store: next };
+      if (
+        step === "penalty" &&
+        latest &&
+        latest.id === previous?.id &&
+        latest !== previous
+      )
+        return { step: "create", store: next };
       if (step === "review" || step === "timer")
         return { ...state, store: next };
       if (

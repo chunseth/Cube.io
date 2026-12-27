@@ -3,15 +3,23 @@ import { Penalty, Preferences } from "../models";
 export const HOLD_MS = 500;
 export const GESTURE_LOCK_MS = 150;
 export type TimerTouchIntent = "pending" | "hold" | "swipe";
+// Count only upward travel so a diagonal drift doesn't open penalties.
+export function isPenaltySwipe(dx: number, dy: number) {
+  return dy < -48 && -dy >= Math.abs(dx);
+}
+
 // Once a swipe starts or a hold locks, that contact cannot change its intent.
 export function timerTouchIntent(
   current: TimerTouchIntent,
   heldMs: number,
-  distance: number,
+  dx: number,
+  dy = 0,
 ): TimerTouchIntent {
   if (current !== "pending") return current;
   if (heldMs >= GESTURE_LOCK_MS) return "hold";
-  return distance > 28 ? "swipe" : "pending";
+  if (dy < 0 && -dy >= Math.abs(dx))
+    return isPenaltySwipe(dx, dy) ? "swipe" : "pending";
+  return Math.hypot(dx, dy) > 28 ? "swipe" : "pending";
 }
 export const inspectionPenalty = (elapsed: number): Penalty =>
   elapsed >= 17000 ? "DNF" : elapsed >= 15000 ? "+2" : "none";

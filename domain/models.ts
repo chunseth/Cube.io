@@ -82,6 +82,7 @@ export type Preferences = {
   sound: boolean;
   onboarding: boolean;
   tutorialSeen?: boolean;
+  xRotationHintSeen?: boolean;
   zbllSupportSeen?: boolean;
   zbllSet?: string;
   zbllLearnedOnly?: boolean;

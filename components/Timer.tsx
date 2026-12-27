@@ -14,6 +14,7 @@ import {
   zbllPracticeSet,
   zbllExecutions,
 } from "../domain/zbllTraining";
+import { practiceOrder } from "../domain/practice";
 import { bestAverageRecord } from "../domain/progress";
 import { solveTime, solveTitle } from "../domain/solveList";
 import { nextPuzzleScramble } from "../domain/scrambles/bridge";
@@ -73,6 +74,7 @@ import {
   releaseAction,
   inspectionPenalty,
   TimerPhase,
+  isPenaltySwipe,
   TimerTouchIntent,
   timerTouchIntent,
 } from "../domain/timer/engine";
@@ -81,6 +83,7 @@ import {
   identifyCase,
   knownPracticeSetup,
 } from "../domain/content";
+import { xRotationHint } from "../domain/lastLayer";
 import { Button, Sheet } from "./common";
 import { useResponsiveLayout } from "./responsive";
 import { useDeleteSolve } from "./useDeleteSolve";
@@ -92,7 +95,7 @@ import {
   RecordTicker,
   timerBannerSpace,
 } from "./Achievements";
-import type { Step } from "../domain/tutorial";
+import { guidedSwipe, type Step } from "../domain/tutorial";
 type Props = {
   viewport: LayoutRectangle | undefined;
   guide?: { step: Step; phase: (p: TimerPhase) => void; swiped: () => void };
@@ -285,7 +288,15 @@ function SessionTimer({
     [training, event, prefs.zbllSet, prefs.zbllLearnedOnly, store.learned],
   );
   const emptyZbll = zbll?.cases.length === 0;
-  const nextZbll = useMemo(() => zbll && zbllDeck(zbll), [zbll, session.id]);
+  const nextZbll = useMemo(
+    () =>
+      zbll &&
+      zbllDeck(
+        zbll,
+        zbll.cases.every((c) => store.learned.includes(c.id)),
+      ),
+    [zbll, session.id, store.learned],
+  );
   const inspect = prefs.inspection && !training && usesInspection(event);
   const speakWarnings = inspect && prefs.sound;
   const compactGuide = !!guide && viewport.height < 425;
@@ -322,6 +333,14 @@ function SessionTimer({
       : ""
     : singleScramble;
   const [generation, setGeneration] = useState(0);
+  const [rotationHint, setRotationHint] = useState<string | null>(null);
+  useEffect(() => {
+    if (!rotationHint || prefs.xRotationHintSeen) return;
+    update((s) => ({
+      ...s,
+      preferences: { ...s.preferences, xRotationHintSeen: true },
+    }));
+  }, [rotationHint, prefs.xRotationHintSeen, update]);
   const [singleFailed, setFailed] = useState(false);
   const failed = multi ? batch.failed : singleFailed;
   const [reviewId, setReviewId] = useState("");
@@ -405,6 +424,7 @@ function SessionTimer({
       );
   }, [store.preferences.haptics]);
   const previous = useRef("");
+  const shown = useRef<string[] | null>(null);
   const nextScramble = () => {
     if (multi) {
       batch.select(0);
@@ -413,7 +433,16 @@ function SessionTimer({
     }
     if (!training) pendingScrambles.delete(session);
     previous.current = currentScramble.current;
+    // Include skipped scrambles as well as completed solves.
+    if (practiceType && previous.current) {
+      const item = identifyCase(previous.current, practiceType);
+      if (item) {
+        shown.current ??= practiceOrder(store.attempts, session.solves);
+        shown.current.unshift(item.id);
+      }
+    }
     currentScramble.current = "";
+    setRotationHint(null);
     setScramble("");
     setFailed(false);
     setGeneration((v) => v + 1);
@@ -424,7 +453,7 @@ function SessionTimer({
     if (multi || activeDraft) return;
     let cancelled = false;
     async function generate() {
-      if (nextZbll) return nextZbll();
+      if (nextZbll) return nextZbll(store.attempts, session.solves);
       if (training && training.type !== "ZBLL")
         return executionSetup(training, previous.current);
       const cached = pendingScrambles.get(session);
@@ -441,6 +470,8 @@ function SessionTimer({
             store.learned,
             practiceType,
             previous.current,
+            store.attempts,
+            shown.current ?? practiceOrder(store.attempts, session.solves),
           ) ?? ""
         );
       return nextPuzzleScramble(event);
@@ -455,6 +486,11 @@ function SessionTimer({
             learned: store.learned,
             cases: store.cases,
           });
+        setRotationHint(
+          !guide && (training || sessionTrainer) && !prefs.xRotationHintSeen
+            ? xRotationHint(value)
+            : null,
+        );
         setScramble(value);
       },
       () => {
@@ -669,16 +705,11 @@ function SessionTimer({
         : { event: "333fm", startedAt, scramble, solution: "" },
     );
   };
+  const swipePrompt = guidedSwipe(guide?.step);
   const down = () => {
     suppressRelease.current = false;
     const p = phaseRef.current;
-    if (
-      !currentScramble.current ||
-      blocked ||
-      modalOpen ||
-      guide?.step === "swipe"
-    )
-      return;
+    if (!currentScramble.current || blocked || modalOpen || swipePrompt) return;
     if (p === "running") {
       const ms = performance.now() - startAt.current;
       suppressRelease.current = true;
@@ -786,6 +817,11 @@ function SessionTimer({
       if (guide.step === "swipe" && x > Math.abs(y)) {
         nextScramble();
         guide.swiped();
+      } else if (guide.step === "stackmat" && y >= Math.abs(x) && y > 0) {
+        openEntry();
+      } else if (guide.step === "penalty" && last && isPenaltySwipe(x, y)) {
+        setAllowEdit(false);
+        openActions(last);
       }
       return;
     }
@@ -798,7 +834,7 @@ function SessionTimer({
       }
     } else if (y > 0) {
       if (!fmc) openEntry();
-    } else if (last) {
+    } else if (last && isPenaltySwipe(x, y)) {
       setAllowEdit(true);
       openActions(last);
     }
@@ -815,13 +851,9 @@ function SessionTimer({
       touchIntent.current = timerTouchIntent(
         touchIntent.current,
         // No hold competes with the guided swipe, so let beginners drag slowly.
-        guide?.step === "swipe"
-          ? 0
-          : performance.now() - touchStartedAt.current,
-        Math.hypot(
-          t.absoluteX - origin.current.x,
-          t.absoluteY - origin.current.y,
-        ),
+        swipePrompt ? 0 : performance.now() - touchStartedAt.current,
+        t.absoluteX - origin.current.x,
+        t.absoluteY - origin.current.y,
       );
       if (touchIntent.current === "swipe") {
         cancelHold();
@@ -939,9 +971,9 @@ function SessionTimer({
         e.target instanceof HTMLTextAreaElement
       )
         return;
-      if (guide?.step === "swipe" && e.code === "ArrowRight") {
+      if (swipePrompt && e.code === swipePrompt.key) {
         e.preventDefault();
-        keyboard.current.swipe(1, 0);
+        keyboard.current.swipe(swipePrompt.x, swipePrompt.y);
         return;
       }
       if (e.code === "Escape") {
@@ -1048,13 +1080,15 @@ function SessionTimer({
       <View style={{ flex: 1 }} pointerEvents="box-none">
         <GestureDetector gesture={touch}>
           <View
-            accessible={guide?.step === "swipe" ? true : undefined}
+            accessible={swipePrompt ? true : undefined}
             onAccessibilityTap={
-              guide?.step === "swipe" ? () => swipe(1, 0) : undefined
+              swipePrompt
+                ? () => swipe(swipePrompt.x, swipePrompt.y)
+                : undefined
             }
             accessibilityLabel={
-              guide?.step === "swipe"
-                ? "New scramble"
+              swipePrompt
+                ? swipePrompt.action
                 : inspect
                   ? "Tap to inspect, hold until green and release to start, tap to stop"
                   : "Hold until green and release to start, tap to stop"
@@ -1224,6 +1258,16 @@ function SessionTimer({
                               : "Preparing scramble…")}
                     </Text>
                   </Pressable>
+                  {rotationHint && (
+                    <Text
+                      style={[
+                        ui.subtitle,
+                        { textAlign: "center", marginTop: 4 },
+                      ]}
+                    >
+                      {rotationHint}
+                    </Text>
+                  )}
                 </>
               )}
             </ScrollView>
@@ -1276,9 +1320,9 @@ function SessionTimer({
                 : ""}
             </Text>
           )}
-          {guide?.step === "swipe" && !!scramble && (
+          {swipePrompt && !!scramble && (
             <Text style={[ui.text, { color: color.accent }]}>
-              Swipe right →
+              {swipePrompt.label}
             </Text>
           )}
           {!isImmersed && fmc && (
@@ -1519,7 +1563,7 @@ function SessionTimer({
           >
             {preview(Math.min(490, viewport.width - 64, windowHeight * 0.64))}
           </View>
-          {(multi || scramble.length > 65) && (
+          {(multi || rotationHint || scramble.length > 65) && (
             <Text
               selectable
               style={[
@@ -1533,6 +1577,11 @@ function SessionTimer({
               ]}
             >
               {scramble}
+            </Text>
+          )}
+          {rotationHint && (
+            <Text style={[ui.subtitle, { textAlign: "center", marginTop: 4 }]}>
+              {rotationHint}
             </Text>
           )}
           {zbll && (
@@ -1629,9 +1678,11 @@ function SessionTimer({
           onClose={() => setSheet(null)}
         >
           <Text style={ui.subtitle}>
-            {editSolve
-              ? "Update your manually entered time."
-              : "This time belongs to the scramble currently on screen."}
+            {guide?.step === "stackmat"
+              ? "Enter a practice time like 12.34, then tap Save time. It stays in this tutorial."
+              : editSolve
+                ? "Update your manually entered time."
+                : "This time belongs to the scramble currently on screen."}
           </Text>
           <TextInput
             placeholderTextColor={color.muted}
@@ -1707,6 +1758,12 @@ function SessionTimer({
           }
           onClose={() => setSheet(null)}
         >
+          {guide?.step === "penalty" && (
+            <Text style={[ui.subtitle, { marginBottom: 12 }]}>
+              Choose +2 to add two seconds, DNF if you didn’t finish, or No
+              penalty to clear a penalty.
+            </Text>
+          )}
           <ScoreEntry
             solve={selectedSolve}
             event={event}
@@ -1756,10 +1813,12 @@ function SessionTimer({
           >
             {scrambleText(selectedSolve)}
           </Text>
-          <Button
-            title="Delete solve"
-            onPress={() => deletion.request(selectedSolve)}
-          />
+          {!guide && (
+            <Button
+              title="Delete solve"
+              onPress={() => deletion.request(selectedSolve)}
+            />
+          )}
           {allowEdit && selectedSolve.source === "manual" && (
             <Button
               title="Edit entered time"

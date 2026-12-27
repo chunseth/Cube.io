@@ -29,7 +29,15 @@ function hint({ step, store }: Practice, phase: TimerPhase) {
     case "review":
       return "Tap your time to see the scramble and penalty options.";
     case "timer":
-      return "Tap Timer to try a different puzzle.";
+      return "Tap Timer to practice entering a Stackmat time.";
+    case "stackmat":
+      return Platform.OS === "web"
+        ? "Swipe down on the clock or press ↓ to enter a Stackmat time."
+        : "Swipe down on the clock to enter a time from a Stackmat timer.";
+    case "penalty":
+      return Platform.OS === "web"
+        ? "Swipe up on the clock or press ↑ to change the last solve’s penalty."
+        : "Swipe up on the clock to change the penalty for the time you just entered.";
     case "create":
       return "Tap + at the top to make a temporary session for another event.";
     case "swipe":

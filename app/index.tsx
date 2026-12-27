@@ -4,6 +4,7 @@ import { PuzzleHost } from "../components/PuzzleHost";
 import { TimerSettings } from "../components/TimerSettings";
 import { Guide } from "../components/Tutorial";
 import {
+  guidedSwipe,
   practiceReducer,
   practiceType,
   steps,
@@ -640,7 +641,9 @@ function GuidedPractice({
             viewport={viewport}
             store={store}
             update={update}
-            blocked={step !== "time" && step !== "inspect" && step !== "swipe"}
+            blocked={
+              step !== "time" && step !== "inspect" && !guidedSwipe(step)
+            }
             guide={{
               step,
               phase: setPhase,

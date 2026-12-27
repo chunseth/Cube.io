@@ -1,4 +1,6 @@
-import { Solve, Store } from "./models";
+import { identifyCase } from "./content";
+import { identifyZbll, zbllCases } from "./zbllTraining";
+import { Attempt, Solve, Store } from "./models";
 import { average, best, resultMs } from "./statistics";
 export { evaluateAchievements } from "./achievements";
 
@@ -84,16 +86,63 @@ export function rollingAverageSeries(solves: Solve[], window: number) {
   });
 }
 
-export function practiceSingleRecords(solves: Solve[]) {
+export function practiceSingleRecords(
+  solves: Solve[],
+  practice: "OLL" | "PLL" | "ZBLL" | null = null,
+  attempts: Attempt[] = [],
+) {
+  const caseIds = new Map<string, string>();
+  const caseBests = new Map<string, Solve>();
+  if (practice) {
+    for (const attempt of attempts)
+      if (attempt.mode === "execution") caseIds.set(attempt.id, attempt.caseId);
+
+    for (const solve of solves) {
+      const time = resultMs(solve);
+      if (!Number.isFinite(time)) continue;
+
+      // Older sessions may have a scramble but no linked execution attempt.
+      const id =
+        caseIds.get(solve.id) ??
+        (practice === "ZBLL"
+          ? identifyZbll(solve.scramble)?.id
+          : identifyCase(solve.scramble, practice)?.id);
+      if (!id) continue;
+      caseIds.set(solve.id, id);
+      const pb = caseBests.get(id);
+      if (!pb || time < resultMs(pb)) caseBests.set(id, solve);
+    }
+  }
   let bestSingle: Solve | null = null;
   let worstSingle: Solve | null = null;
-  for (const solve of solves) {
+  for (const solve of practice ? caseBests.values() : solves) {
     const time = resultMs(solve);
-    if (Number.isFinite(time) && (!bestSingle || time < resultMs(bestSingle)))
+    if (Number.isFinite(time) && (!bestSingle || time < resultMs(bestSingle))) {
       bestSingle = solve;
-    if (!worstSingle || time > resultMs(worstSingle)) worstSingle = solve;
+    }
+    if (!worstSingle || time > resultMs(worstSingle)) {
+      worstSingle = solve;
+    }
   }
-  return { bestSingle, worstSingle };
+  return practice
+    ? {
+        bestSingle,
+        worstSingle,
+        bestCaseId: bestSingle ? caseIds.get(bestSingle.id) : undefined,
+        worstCaseId: worstSingle ? caseIds.get(worstSingle.id) : undefined,
+      }
+    : { bestSingle, worstSingle };
+}
+
+export function practiceCaseTitle(
+  id: string | undefined,
+  cases: Store["cases"],
+) {
+  if (!id) return;
+  const item = cases.find((c) => c.id === id);
+  if (item) return item.name;
+  const zbll = zbllCases.find((c) => c.id === id);
+  return zbll ? `ZBLL ${zbll.name}` : undefined;
 }
 
 export const localDate = (date = new Date()) =>

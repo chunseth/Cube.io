@@ -1,3 +1,4 @@
+import { practiceHistory, practiceOrder, drawCase } from "./practice";
 import Cube from "cubejs";
 import catalog from "../content/zbll.json";
 import {
@@ -6,8 +7,9 @@ import {
   f2lSolved,
   zbllSignature,
   solutionAlignment,
+  trainerSetup,
 } from "./lastLayer";
-import type { Attempt, Case, Store } from "./models";
+import type { Attempt, Case, Solve, Store } from "./models";
 
 export const zbllCases = catalog.flatMap(({ family, groups }) =>
   groups.flatMap(({ cases }, index) =>
@@ -74,39 +76,46 @@ export function identifyZbll(scramble: string): ZbllCase | null {
   }
 }
 
-function shuffled<T>(values: T[]): T[] {
-  const copy = [...values];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
 export function zbllSetup(c: ZbllCase): string {
   const options = c.algorithms.filter((m) => !/[SE]/.test(m));
   const auf = () => AUFS[Math.floor(Math.random() * 4)];
   const moves = options[Math.floor(Math.random() * options.length)];
-  const setup = [auf(), Cube.inverse(moves), auf()].filter(Boolean).join(" ");
+  const setup = [auf(), trainerSetup(Cube.inverse(moves)), auf()]
+    .filter(Boolean)
+    .join(" ");
   if (identifyZbll(setup)?.id !== c.id)
     throw Error("Invalid ZBLL setup for " + c.name);
   return setup;
 }
 
-// Mix every member once per round. Avoid repeating a case across rounds.
-export function zbllDeck(set: ZbllSet) {
-  let remaining: ZbllCase[] = [];
-  let last: ZbllCase | undefined;
-  return () => {
+// Cover the set before offering at most one extra slow case between rounds.
+export function zbllDeck(set: ZbllSet, allLearned = false) {
+  let remaining = [...set.cases];
+  let recent: string[] | undefined;
+  return (attempts: Attempt[] = [], solves?: Solve[]) => {
     if (!set.cases.length) return "";
+    const history = practiceHistory(
+      set.cases,
+      attempts,
+      allLearned && !remaining.length,
+      recent ?? practiceOrder(attempts, solves),
+    );
+    recent = history.recent;
+    let item: ZbllCase | undefined;
     if (!remaining.length) {
-      remaining = shuffled(set.cases);
-      const n = remaining.length - 1;
-      if (n > 0 && remaining[n] === last)
-        [remaining[0], remaining[n]] = [remaining[n], remaining[0]];
+      remaining = [...set.cases];
+      const reviews = remaining.filter((c) => !history.blocked.has(c.id));
+      const chance = Math.max(0, ...reviews.map((c) => history.bonus(c.id)));
+      if (chance && Math.random() < chance)
+        item = drawCase(reviews, history.bonus);
     }
-    last = remaining.pop()!;
-    return zbllSetup(last);
+    if (!item) {
+      const eligible = remaining.filter((c) => !history.blocked.has(c.id));
+      item = eligible[Math.floor(Math.random() * eligible.length)];
+      remaining.splice(remaining.indexOf(item), 1);
+    }
+    recent.unshift(item.id);
+    return zbllSetup(item);
   };
 }
 

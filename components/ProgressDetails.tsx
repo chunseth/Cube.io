@@ -11,19 +11,23 @@ import { color, ui } from "./theme";
 export function ProgressDetails({
   record,
   window,
+  caseLabel,
+  caseTitle,
   event,
   bright,
   onClose,
 }: {
   record: AverageRecord;
   window: number;
+  caseLabel?: "Best Case" | "Worst Case";
+  caseTitle?: string;
   event: EventId;
   bright?: boolean;
   onClose: () => void;
 }) {
   const title =
     window === 1
-      ? "Best Single"
+      ? (caseLabel ?? "Best Single")
       : window === 3
         ? "Best Mo3"
         : `Best Ao${window}`;
@@ -36,6 +40,16 @@ export function ProgressDetails({
   const trim = window === 3 ? 0 : Math.ceil(window * 0.05);
   return (
     <Sheet title={title} onClose={onClose} closeLabel="Done">
+      {caseTitle && (
+        <Text
+          style={[
+            ui.text,
+            { fontSize: 18, fontWeight: "600", marginBottom: 4 },
+          ]}
+        >
+          {caseTitle}
+        </Text>
+      )}
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit

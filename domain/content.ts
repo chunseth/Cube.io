@@ -1,4 +1,5 @@
-import { Case } from "./models";
+import { drawCase, nextOll, practiceHistory, practiceOrder } from "./practice";
+import { Attempt, Case } from "./models";
 import { bundledById, migrateCase } from "./catalog";
 import {
   AUFS,
@@ -8,6 +9,7 @@ import {
   normalizeMoves,
   normalizeSetup,
   verifySetup,
+  trainerSetup,
 } from "./lastLayer";
 export function identifyCase(
   scramble: string,
@@ -37,7 +39,7 @@ export function executionSetup(item: Case, previous = "") {
   // S and E slices are awkward to scramble with, so never serve them. A custom
   // case whose only setups use them falls back to the bundled bank.
   const withoutSlices = (moves: string[]) =>
-    moves.filter((s) => !/[SE]/.test(s));
+    moves.map(trainerSetup).filter((s) => !/[SE]/.test(s));
   let bases = withoutSlices(verified);
   if (!bases.length)
     bases = withoutSlices((bundled?.setups ?? []).map((s) => s.moves));
@@ -64,12 +66,26 @@ export function knownPracticeSetup(
   learned: string[],
   type: Case["type"],
   previous = "",
+  attempts: Attempt[] = [],
+  shown?: string[],
 ): string | null {
   const known = cases.filter(
     (item) => item.type === type && learned.includes(item.id),
   );
   if (!known.length) return null;
-  const item = known[Math.floor(Math.random() * known.length)];
+  const order = shown ?? practiceOrder(attempts);
+  const last = !shown && previous && identifyCase(previous, type);
+  const history = last && last.id !== order[0] ? [last.id, ...order] : order;
+  if (type === "OLL")
+    return executionSetup(nextOll(known, attempts, history), previous);
+  const { blocked, bonus } = practiceHistory(
+    known,
+    attempts,
+    known.length === cases.filter((c) => c.type === type).length,
+    history,
+  );
+  const eligible = known.filter((c) => !blocked.has(c.id));
+  const item = drawCase(eligible, (id) => 1 + bonus(id)) ?? eligible[0];
   return executionSetup(item, previous);
 }
 function validAttribution(source: string, url?: string) {
