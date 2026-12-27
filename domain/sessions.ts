@@ -84,3 +84,25 @@ export function activateSession(store: Store, id: string): Store {
     sessions: orderSessions(store.sessions, id),
   };
 }
+
+export function renameSession(store: Store, id: string, name: string): Store {
+  return activateSession(
+    {
+      ...store,
+      sessions: store.sessions.map((s) => (s.id === id ? { ...s, name } : s)),
+    },
+    id,
+  );
+}
+
+export function deleteSession(store: Store, id: string): Store {
+  const sessions = store.sessions.filter((s) => s.id !== id);
+  if (!sessions.length || sessions.length === store.sessions.length)
+    return store;
+  return {
+    ...store,
+    sessions,
+    activeSessionId:
+      store.activeSessionId === id ? sessions[0].id : store.activeSessionId,
+  };
+}

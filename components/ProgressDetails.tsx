@@ -37,6 +37,8 @@ export function ProgressDetails({
   return (
     <Sheet title={title} onClose={onClose} closeLabel="Done">
       <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
         style={{
           fontFamily: "Digital",
           fontSize: 42,

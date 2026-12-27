@@ -14,7 +14,12 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { Penalty, Solve, Store } from "../domain/models";
 import { zbllAttemptNames } from "../domain/zbllTraining";
-import { moveSolve, selectSolves, solveTitle } from "../domain/solveList";
+import {
+  moveSolve,
+  selectSolves,
+  solveTime,
+  solveTitle,
+} from "../domain/solveList";
 import { best, formatTime } from "../domain/statistics";
 import { CubePicker } from "./Tournament";
 import { scrambleText } from "../domain/tournament";
@@ -267,7 +272,7 @@ export function SessionScreen({
               numberOfLines={1}
               style={[ui.text, { fontFamily: "Digital", fontSize: 20 }]}
             >
-              {solveTitle(item)}
+              {solveTime(item)}
             </Text>
             {caseNames?.has(item.id) && (
               <Text style={[ui.badge, { marginBottom: 4 }]}>

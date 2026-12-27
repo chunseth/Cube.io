@@ -1,7 +1,20 @@
 import { Solve, Store } from "./models";
 import { formatTime, resultMs } from "./statistics";
-export const solveTitle = (solve: Solve) =>
-  `${formatTime(resultMs(solve))}${solve.penalty === "+2" ? " +2" : ""}`;
+
+type TimedResult = Pick<Solve, "timeMs" | "penalty">;
+
+export const solveTime = (solve: TimedResult) =>
+  solve.penalty === "+2"
+    ? `${formatTime(solve.timeMs)}+`
+    : formatTime(resultMs(solve));
+
+export const solveTitle = (solve: TimedResult) => {
+  const result = formatTime(resultMs(solve));
+  return solve.penalty === "+2"
+    ? `${result} (${formatTime(solve.timeMs)} +2)`
+    : result;
+};
+
 export function selectSolves(
   solves: Solve[],
   options: {
@@ -22,6 +35,7 @@ export function selectSolves(
         (!query ||
           [
             solveTitle(s),
+            s.penalty === "+2" ? solveTime(s) : "",
             options.caseNames?.get(s.id) ?? "",
             s.scramble,
             ...(s.details?.event === "333mbf"

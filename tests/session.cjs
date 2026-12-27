@@ -1,9 +1,37 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { selectSolves, moveSolve, removeSolve, solveTitle } =
+const { selectSolves, moveSolve, removeSolve, solveTime, solveTitle } =
   require("../scripts/load-domain.cjs")("solveList");
-const { sessionNameSuggestion, SESSION_NAME_LIMIT } =
-  require("../scripts/load-domain.cjs")("sessions");
+const {
+  sessionNameSuggestion,
+  SESSION_NAME_LIMIT,
+  deleteSession,
+  renameSession,
+} = require("../scripts/load-domain.cjs")("sessions");
+
+test("renaming selects the renamed session and keeps its solves", () => {
+  const sessions = [
+    { id: "a", name: "First", solves: [] },
+    { id: "b", name: "Second", solves: [{ id: "s" }] },
+  ];
+  const next = renameSession({ sessions, activeSessionId: "a" }, "b", "Finals");
+  assert.equal(next.activeSessionId, "b");
+  assert.deepEqual(next.sessions, [
+    { ...sessions[1], name: "Finals" },
+    sessions[0],
+  ]);
+  assert.equal(sessions[1].name, "Second");
+});
+
+test("deleting a session keeps the selection unless the active session was removed", () => {
+  const sessions = [{ id: "a" }, { id: "b" }, { id: "main" }];
+  const store = { sessions, activeSessionId: "a" };
+  const next = deleteSession(store, "b");
+  assert.equal(next.activeSessionId, "a");
+  assert.deepEqual(next.sessions, [sessions[0], sessions[2]]);
+  assert.equal(deleteSession(store, "a").activeSessionId, "b");
+  assert.equal(deleteSession(next, "a").activeSessionId, "main");
+});
 
 test("duplicate session names get the first available suffix across all events", () => {
   const sessions = [
@@ -79,7 +107,20 @@ test("solve-time sorting includes penalties and DNF in both directions", () => {
     selectSolves([a, b, c], { ...options, sort: "time" }).map((s) => s.id),
     ["c", "a", "b"],
   );
-  assert.equal(solveTitle(a), "12.00 +2");
+});
+test("penalties mark the raw time and explain the adjusted result in details", () => {
+  assert.equal(solveTime(a), "10.00+");
+  assert.equal(solveTitle(a), "12.00 (10.00 +2)");
+  const minute = { ...a, timeMs: 59999 };
+  assert.equal(solveTime(minute), "59.99+");
+  assert.equal(solveTitle(minute), "1:01.99 (59.99 +2)");
+  for (const query of ["59.99+", "1:01.99", "+2"]) {
+    assert.deepEqual(selectSolves([minute, b], { ...options, query }), [
+      minute,
+    ]);
+  }
+  assert.equal(solveTime({ ...a, penalty: "DNF" }), "DNF");
+  assert.equal(solveTime({ ...a, penalty: "none" }), "10.00");
   assert.equal(solveTitle({ ...a, penalty: "DNF" }), "DNF");
   assert.equal(solveTitle({ ...a, penalty: "none" }), "10.00");
 });

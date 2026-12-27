@@ -11,9 +11,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Solve, Store } from "../domain/models";
-import { removeSolve, solveTitle } from "../domain/solveList";
+import { removeSolve, solveTime } from "../domain/solveList";
 
-const title = (solve: Solve) => `Delete this solve (${solveTitle(solve)})?`;
+const title = (solve: Solve) => `Delete this solve (${solveTime(solve)})?`;
 const message = "This can’t be undone.";
 const deleteLabel = "Delete Solve";
 

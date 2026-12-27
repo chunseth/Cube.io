@@ -379,7 +379,6 @@ export default function App() {
             )
           ) : tab === "Timer" ? (
             <Timer
-              key={store.activeSessionId}
               viewport={viewport}
               onLevels={() => setExperienceSetup(true)}
               onZbllTrainer={() => {
@@ -516,7 +515,7 @@ export default function App() {
             <Button title="Not yet" onPress={() => setPrompt(null)} />
           </Sheet>
         )}
-        <AchievementBanner reserveSpace />
+        {!showTimer && <AchievementBanner />}
       </SafeAreaView>
     </AchievementProvider>
   );
@@ -638,7 +637,6 @@ function GuidedPractice({
       >
         {tab === "Timer" ? (
           <Timer
-            key={store.activeSessionId}
             viewport={viewport}
             store={store}
             update={update}

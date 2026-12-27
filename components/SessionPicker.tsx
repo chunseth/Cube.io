@@ -4,13 +4,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { Session, Store, uid } from "../domain/models";
 import {
   activateSession,
+  deleteSession,
   PRACTICE_SESSIONS,
+  renameSession,
   SESSION_NAME_LIMIT,
   sessionNameSuggestion,
 } from "../domain/sessions";
 import { EventId, eventOf, events } from "../domain/events";
 import { EventIcon, EventPicker } from "./Puzzle";
-import { Button, Sheet } from "./common";
+import { Button, Sheet, SheetForm } from "./common";
 import { ui, color } from "./theme";
 
 const protectedIds = new Set(["main", ...PRACTICE_SESSIONS.map((s) => s.id)]);
@@ -140,98 +142,96 @@ export function SessionPicker({
         <Button
           title="Delete session"
           onPress={() => {
-            update((s) => {
-              const sessions = s.sessions.filter((x) => x.id !== target.id);
-              return { ...s, sessions, activeSessionId: sessions[0].id };
-            });
-            close();
+            update((s) => deleteSession(s, target.id));
+            setTarget(undefined);
+            setStep("list");
           }}
         />
       </>
     ) : (
-      <>
-        {guided && (
-          <Text
-            style={[ui.subtitle, { color: color.accent, marginBottom: 12 }]}
-          >
-            Pick another event, then tap Create session. Nothing here will be
-            saved.
-          </Text>
-        )}
-        {!target && (
-          <EventPicker event={event} select={setEvent} guided={guided} />
-        )}
-        <Text style={ui.text}>Session name</Text>
-        <TextInput
-          accessibilityLabel="Session name"
-          autoFocus={!!target}
-          placeholder={
-            target
-              ? "Enter a session name"
-              : guided && event === "333"
-                ? "Choose an event above"
-                : events[event]
-          }
-          placeholderTextColor={color.muted}
-          keyboardAppearance="dark"
-          style={ui.input}
-          value={name}
-          onChangeText={changeName}
-          selectTextOnFocus={suggested}
-          maxLength={SESSION_NAME_LIMIT}
-        />
-        {suggested && (
-          <Text
-            accessibilityRole="alert"
-            style={[ui.subtitle, { marginBottom: 12 }]}
-          >
-            That name is taken. Edit the suggestion or tap “{saveLabel}” to use
-            it.
-          </Text>
-        )}
-        <Button
-          title={saveLabel}
-          disabled={!sessionName || (guided && event === "333")}
-          onPress={() => {
-            const suggestion = sessionNameSuggestion(
-              store.sessions,
-              sessionName,
-              target?.id,
-            );
-            if (suggestion) {
-              setName(suggestion);
-              setSuggested(true);
-              return;
-            }
-            const id = uid(),
-              createdAt = Date.now();
-            update((s) =>
-              target
-                ? {
-                    ...s,
-                    sessions: s.sessions.map((x) =>
-                      x.id === target.id ? { ...x, name: sessionName } : x,
-                    ),
-                  }
-                : {
-                    ...s,
-                    activeSessionId: id,
-                    sessions: [
-                      {
-                        id,
-                        name: sessionName,
-                        event,
-                        solves: [],
-                        createdAt,
+      <SheetForm>
+        {(input) => (
+          <>
+            {guided && (
+              <Text
+                style={[ui.subtitle, { color: color.accent, marginBottom: 12 }]}
+              >
+                Pick another event, then tap Create session. Nothing here will
+                be saved.
+              </Text>
+            )}
+            {!target && (
+              <EventPicker event={event} select={setEvent} guided={guided} />
+            )}
+            <Text style={ui.text}>Session name</Text>
+            <TextInput
+              {...input}
+              accessibilityLabel="Session name"
+              autoFocus={!!target}
+              placeholder={
+                target
+                  ? "Enter a session name"
+                  : guided && event === "333"
+                    ? "Choose an event above"
+                    : events[event]
+              }
+              placeholderTextColor={color.muted}
+              keyboardAppearance="dark"
+              style={ui.input}
+              value={name}
+              onChangeText={changeName}
+              selectTextOnFocus={suggested}
+              maxLength={SESSION_NAME_LIMIT}
+            />
+            {suggested && (
+              <Text
+                accessibilityRole="alert"
+                style={[ui.subtitle, { marginBottom: 12 }]}
+              >
+                That name is taken. Edit the suggestion or tap “{saveLabel}” to
+                use it.
+              </Text>
+            )}
+            <Button
+              title={saveLabel}
+              disabled={!sessionName || (guided && event === "333")}
+              onPress={() => {
+                const suggestion = sessionNameSuggestion(
+                  store.sessions,
+                  sessionName,
+                  target?.id,
+                );
+                if (suggestion) {
+                  setName(suggestion);
+                  setSuggested(true);
+                  return;
+                }
+                const id = uid(),
+                  createdAt = Date.now();
+                update((s) =>
+                  target
+                    ? renameSession(s, target.id, sessionName)
+                    : {
+                        ...s,
+                        activeSessionId: id,
+                        sessions: [
+                          {
+                            id,
+                            name: sessionName,
+                            event,
+                            solves: [],
+                            createdAt,
+                          },
+                          ...s.sessions,
+                        ],
                       },
-                      ...s.sessions,
-                    ],
-                  },
-            );
-            close();
-          }}
-        />
-      </>
+                );
+                close();
+              }}
+            />
+          </>
+        )}
+      </SheetForm>
     );
   if (create)
     return (

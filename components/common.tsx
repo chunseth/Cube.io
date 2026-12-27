@@ -1,15 +1,24 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useResponsiveLayout } from "./responsive";
-import { useEffect, useMemo, useRef } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { useReducedMotion } from "react-native-reanimated";
 import {
   KeyboardAvoidingView,
+  Keyboard,
   Modal,
   Animated,
   PanResponder,
   Platform,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   View,
@@ -71,6 +80,57 @@ type SheetProps = {
   onClose: () => void;
 };
 
+const SheetScroll = createContext<{
+  reveal: (bottom: number) => void;
+  focused: React.RefObject<(() => void) | null>;
+} | null>(null);
+
+// A direct child of a sheet. Stop at the submit button, even when reference
+// material follows the form. Only focus and layout changes trigger scrolling.
+export function SheetForm({
+  children,
+}: {
+  children: (input: {
+    onFocus: () => void;
+    onBlur: () => void;
+  }) => React.ReactNode;
+}) {
+  const sheet = useContext(SheetScroll);
+  const bottom = useRef(0);
+  const reveal = useCallback(() => {
+    if (bottom.current) sheet?.reveal(bottom.current);
+  }, [sheet]);
+  useEffect(
+    () => () => {
+      if (sheet?.focused.current === reveal) sheet.focused.current = null;
+    },
+    [sheet, reveal],
+  );
+  return (
+    <View
+      onLayout={({ nativeEvent: { layout } }) => {
+        const previous = bottom.current;
+        bottom.current = layout.y + layout.height;
+        if (
+          sheet?.focused.current === reveal ||
+          (previous && bottom.current > previous)
+        )
+          reveal();
+      }}
+    >
+      {children({
+        onFocus: () => {
+          if (sheet) sheet.focused.current = reveal;
+          reveal();
+        },
+        onBlur: () => {
+          if (sheet?.focused.current === reveal) sheet.focused.current = null;
+        },
+      })}
+    </View>
+  );
+}
+
 function SheetDetail(props: SheetProps) {
   const reducedMotion = useReducedMotion();
   const opacity = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
@@ -118,6 +178,28 @@ function SheetLayer({
 }: SheetProps & { covered?: boolean }) {
   const layout = useResponsiveLayout();
   const insets = useSafeAreaInsets();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const height = useRef(0);
+  const focused = useRef<(() => void) | null>(null);
+  const formScroll = useMemo(
+    () => ({
+      focused,
+      reveal(bottom: number) {
+        if (height.current)
+          scroll.current?.scrollTo({
+            y: Math.max(0, bottom - height.current),
+            animated: true,
+          });
+      },
+    }),
+    [],
+  );
+  useEffect(() => {
+    const keyboard = Keyboard.addListener("keyboardDidShow", () =>
+      focused.current?.(),
+    );
+    return () => keyboard.remove();
+  }, []);
   const scrollAtTop = useRef(true);
   const dragStartedAtTop = useRef(false);
   const dismissing = useRef(false);
@@ -221,6 +303,11 @@ function SheetLayer({
             </Pressable>
           </View>
           <ScrollView
+            ref={scroll}
+            onLayout={({ nativeEvent: { layout } }) => {
+              height.current = layout.height;
+              focused.current?.();
+            }}
             showsVerticalScrollIndicator={false}
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -240,7 +327,9 @@ function SheetLayer({
             }}
             scrollEventThrottle={16}
           >
-            {children}
+            <SheetScroll.Provider value={formScroll}>
+              {children}
+            </SheetScroll.Provider>
           </ScrollView>
         </Animated.View>
         {overlay}

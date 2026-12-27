@@ -27,18 +27,16 @@ import { scoredEvent } from "../domain/eventMilestones";
 import { EventIcon } from "./Puzzle";
 import { Ionicons } from "@expo/vector-icons";
 
-const bannerTop = 12;
+// Fit timer notifications over the header, with a gap above and below.
+const timerBannerInset = 6;
+const timerBannerHeight = 64;
+export const timerBannerSpace = timerBannerHeight + 2 * timerBannerInset;
+
 const BannerContext = createContext<{
   banner?: Banner;
   paused: boolean;
   dismiss: (id: string) => void;
-  bottom: number;
-  setHeight: (height: number) => void;
-}>({ paused: false, dismiss: () => {}, bottom: 0, setHeight: () => {} });
-
-export function useBannerBottom() {
-  return useContext(BannerContext).bottom;
-}
+}>({ paused: false, dismiss: () => {} });
 
 export function AchievementProvider({
   children,
@@ -49,12 +47,8 @@ export function AchievementProvider({
   paused: boolean;
   dismiss: (id: string) => void;
 }) {
-  const [height, setHeight] = useState(0);
-  const bottom = value.banner && !value.paused ? bannerTop + height : 0;
   return (
-    <BannerContext.Provider value={{ ...value, bottom, setHeight }}>
-      {children}
-    </BannerContext.Provider>
+    <BannerContext.Provider value={value}>{children}</BannerContext.Provider>
   );
 }
 
@@ -79,13 +73,14 @@ function useReducedMotion() {
   return reduced;
 }
 
-// Sheets host the same banner inside their native modal so it stays visible there.
+// Sheets host their own banner. The timer is already inside the safe area.
 export function AchievementBanner({
-  reserveSpace = false,
+  timerWidth,
 }: {
-  reserveSpace?: boolean;
+  timerWidth?: "60%" | "100%";
 }) {
-  const { banner, paused, dismiss, setHeight } = useContext(BannerContext);
+  const overTimer = !!timerWidth;
+  const { banner, paused, dismiss } = useContext(BannerContext);
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const y = useRef(new Animated.Value(-8)).current;
@@ -122,15 +117,13 @@ export function AchievementBanner({
   return (
     <View
       pointerEvents="box-none"
-      onLayout={
-        reserveSpace ? (e) => setHeight(e.nativeEvent.layout.height) : undefined
-      }
       style={{
         position: "absolute",
-        // Absolute children do not inherit the host's safe-area padding.
-        top: insets.top + bannerTop,
-        left: insets.left + 16,
-        right: insets.right + 16,
+        top: overTimer ? timerBannerInset : insets.top + 12,
+        left: overTimer ? 0 : insets.left,
+        right: overTimer ? undefined : insets.right,
+        width: timerWidth,
+        paddingHorizontal: 16,
         zIndex: 100,
         alignItems: "center",
       }}
@@ -149,7 +142,8 @@ export function AchievementBanner({
             borderWidth: 1,
             borderRadius: 16,
             paddingHorizontal: 16,
-            paddingVertical: event ? 11 : 17,
+            height: overTimer ? timerBannerHeight : undefined,
+            paddingVertical: overTimer ? 0 : event ? 11 : 17,
             flexDirection: "row",
             alignItems: "center",
             gap: 12,
@@ -164,6 +158,8 @@ export function AchievementBanner({
           <View style={{ flex: 1, gap: 3 }}>
             {event && (
               <Text
+                numberOfLines={overTimer ? 1 : undefined}
+                adjustsFontSizeToFit={overTimer}
                 style={{
                   fontFamily: "Inter",
                   fontSize: 13,
@@ -175,6 +171,8 @@ export function AchievementBanner({
               </Text>
             )}
             <Text
+              numberOfLines={overTimer ? 1 : undefined}
+              adjustsFontSizeToFit={overTimer}
               style={{
                 color: color.ink,
                 fontFamily: "Inter",

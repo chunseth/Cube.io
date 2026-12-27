@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Keyboard, Pressable, Text, TextInput, View } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
-import { Button } from "./common";
+import { Button, SheetForm } from "./common";
 import { Ionicons } from "@expo/vector-icons";
 import {
   checkSolution,
@@ -323,37 +323,45 @@ function CustomSolutionInput({
   }
   if (hidden) return null;
   return (
-    <>
-      <TextInput
-        accessibilityLabel="Add your own algorithm"
-        placeholderTextColor={color.muted}
-        keyboardAppearance="dark"
-        autoCapitalize="characters"
-        autoCorrect={false}
-        spellCheck={false}
-        smartInsertDelete={false}
-        style={ui.input}
-        placeholder="Add your own algorithm"
-        value={custom}
-        onChangeText={(text) => {
-          setCustom(text);
-          setError("");
-        }}
-        onSubmitEditing={submit}
-      />
-      {!!error && (
-        <Text
-          accessibilityRole="alert"
-          style={[ui.error, { marginBottom: 10 }]}
-        >
-          {error}
-        </Text>
+    <SheetForm>
+      {(input) => (
+        <>
+          <TextInput
+            {...input}
+            accessibilityLabel="Add your own algorithm"
+            placeholderTextColor={color.muted}
+            keyboardAppearance="dark"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            spellCheck={false}
+            smartInsertDelete={false}
+            style={ui.input}
+            placeholder="Add your own algorithm"
+            value={custom}
+            onChangeText={(text) => {
+              setCustom(text);
+              setError("");
+            }}
+            onSubmitEditing={Keyboard.dismiss}
+          />
+          <Text style={[ui.subtitle, { marginBottom: 10 }]}>
+            Press Return to hide the keyboard. Tap Add algorithm to save.
+          </Text>
+          {!!error && (
+            <Text
+              accessibilityRole="alert"
+              style={[ui.error, { marginBottom: 10 }]}
+            >
+              {error}
+            </Text>
+          )}
+          <Button
+            title="Add algorithm"
+            disabled={!custom.trim()}
+            onPress={submit}
+          />
+        </>
       )}
-      <Button
-        title="Add algorithm"
-        disabled={!custom.trim()}
-        onPress={submit}
-      />
-    </>
+    </SheetForm>
   );
 }

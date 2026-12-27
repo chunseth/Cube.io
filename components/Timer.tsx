@@ -15,6 +15,7 @@ import {
   zbllExecutions,
 } from "../domain/zbllTraining";
 import { bestAverageRecord } from "../domain/progress";
+import { solveTime, solveTitle } from "../domain/solveList";
 import { nextPuzzleScramble } from "../domain/scrambles/bridge";
 import { PuzzlePreview, EventIcon } from "./Puzzle";
 import {
@@ -46,6 +47,7 @@ import {
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import * as Haptics from "expo-haptics";
+import { setAudioModeAsync } from "expo-audio";
 import * as Speech from "expo-speech";
 import {
   Attempt,
@@ -85,7 +87,11 @@ import { useDeleteSolve } from "./useDeleteSolve";
 
 import { color, ui } from "./theme";
 import { RecordScroll } from "../domain/achievements";
-import { RecordTicker, useBannerBottom } from "./Achievements";
+import {
+  AchievementBanner,
+  RecordTicker,
+  timerBannerSpace,
+} from "./Achievements";
 import type { Step } from "../domain/tutorial";
 type Props = {
   viewport: LayoutRectangle | undefined;
@@ -112,6 +118,7 @@ const pendingScrambles = new WeakMap<
   { moves: string; learned: string[]; cases: Case[] }
 >();
 const headerHeight = 56;
+const scrambleTop = Math.max(headerHeight + 20, timerBannerSpace);
 function ZbllHint({
   scramble,
   selected,
@@ -183,7 +190,35 @@ export function TimerBackground({
     </View>
   );
 }
-export function Timer({
+type PickerMode = "sessions" | "create";
+
+export function Timer(props: Props) {
+  const [picker, setPicker] = useState<PickerMode | null>(null);
+  return (
+    <>
+      {/* Reset the clock on session changes without dismissing the picker. */}
+      <SessionTimer
+        key={props.training?.id ?? props.store.activeSessionId}
+        {...props}
+        picker={picker}
+        openPicker={setPicker}
+      />
+      {picker && (
+        <SessionPicker
+          store={props.store}
+          update={props.update}
+          create={picker === "create"}
+          guided={!!props.guide}
+          close={() => setPicker(null)}
+        />
+      )}
+    </>
+  );
+}
+
+function SessionTimer({
+  picker,
+  openPicker,
   viewport: measuredViewport,
   guide,
   store,
@@ -200,9 +235,11 @@ export function Timer({
   onLevels,
   onZbllTrainer,
   blocked,
-}: Props) {
+}: Props & {
+  picker: PickerMode | null;
+  openPicker: (mode: PickerMode) => void;
+}) {
   const { width, windowHeight } = useResponsiveLayout();
-  const bannerBottom = useBannerBottom();
   const viewport = measuredViewport ?? {
     width,
     height: windowHeight - 140,
@@ -250,13 +287,15 @@ export function Timer({
   const emptyZbll = zbll?.cases.length === 0;
   const nextZbll = useMemo(() => zbll && zbllDeck(zbll), [zbll, session.id]);
   const inspect = prefs.inspection && !training && usesInspection(event);
+  const speakWarnings = inspect && prefs.sound;
   const compactGuide = !!guide && viewport.height < 425;
   const panelCount = compactGuide
     ? 0
     : Number(!fmc && !prefs.hidePreview) + Number(!prefs.hideStats);
   const room = landscape && panelCount > 0;
-  // Reserve the ticker's 44px line and 8px gap below any notification.
-  const stackTop = Math.max(56, bannerBottom + 60);
+  const timerWidth = room ? "60%" : "100%";
+  // The banner stays in the timer column, clear of the landscape ticker.
+  const stackTop = 60;
   const panelGap = 12;
   const stackSpace = viewport.height - stackTop - 16;
   const panelHeight = room
@@ -288,21 +327,14 @@ export function Timer({
   const [reviewId, setReviewId] = useState("");
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<
-    | "batch"
-    | "sessions"
-    | "create"
-    | "stats"
-    | "cube"
-    | "entry"
-    | "actions"
-    | null
+    "batch" | "stats" | "cube" | "entry" | "actions" | null
   >(null);
   const deletion = useDeleteSolve(update, () => {
     setSheet(null);
     setSelectedSolve(null);
     reset();
   });
-  const modalOpen = !!sheet || deletion.visible;
+  const modalOpen = !!picker || !!sheet || deletion.visible;
   const [entry, setEntry] = useState("");
   const [inputError, setInputError] = useState("");
   const [editSolve, setEditSolve] = useState<string | null>(null);
@@ -351,6 +383,21 @@ export function Timer({
   const scores = useMemo(() => scoreSummary(event, solves), [event, solves]);
   const ao5 = ao5Summary(stats, !training && !!session.hasAo5);
   const last = solves[0];
+  useEffect(() => {
+    if (!speakWarnings) return;
+    // Set up playback before the first warning and keep it stable across holds.
+    if (Platform.OS === "ios") {
+      setAudioModeAsync({
+        playsInSilentMode: true,
+        interruptionMode: "mixWithOthers",
+      }).catch(() => setError("Inspection audio may be muted in silent mode."));
+    }
+    return () => {
+      void Speech.stop();
+      if (Platform.OS === "ios")
+        setAudioModeAsync({ playsInSilentMode: false }).catch(() => {});
+    };
+  }, [speakWarnings]);
   const cue = useCallback(() => {
     if (store.preferences.haptics)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(
@@ -501,7 +548,7 @@ export function Timer({
     cancelHold();
     cancelReadyHaptic();
     inspectionActive.current = false;
-    Speech.stop();
+    void Speech.stop();
     setTimerPhase("idle");
     setElapsed(0);
   };
@@ -541,15 +588,19 @@ export function Timer({
         if (w > warning.current) {
           warning.current = w;
           cue();
-          if (store.preferences.sound)
-            Speech.speak(`${w} seconds`, { language: "en-US", rate: 1.1 });
+          if (speakWarnings)
+            Speech.speak(`${w} seconds`, {
+              language: "en-US",
+              rate: 1.1,
+              useApplicationAudioSession: true,
+            });
         }
       }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [phase, cue]);
+  }, [phase, cue, speakWarnings]);
   const save = (solve: Solve) => {
     if (
       Platform.OS === "ios" &&
@@ -701,8 +752,8 @@ export function Timer({
     penalty.current = inspectionActive.current
       ? inspectionPenalty(performance.now() - inspectionAt.current)
       : "none";
+    // Stop scheduling warnings, but let a callout already in progress finish.
     inspectionActive.current = false;
-    Speech.stop();
     setSplits([]);
     startAt.current = performance.now();
     setElapsed(0);
@@ -964,18 +1015,15 @@ export function Timer({
         : fmc && !last
           ? "60:00"
           : last
-            ? formatTime(resultMs(last))
+            ? solveTime(last)
             : "0.00";
   const preferredSize =
     Math.min(130, viewport.width * (room && !isImmersed ? 0.12 : 0.215)) *
     (prefs.timerSize ?? 1);
-  const scrambleGap = Math.max(20, bannerBottom + 8 - headerHeight);
   // Reserve the same space for the clock regardless of scramble wrapping.
   const clockInset = (viewport.height - preferredSize * 1.3 - 60) / 2;
-  const clockTop = isImmersed
-    ? 0
-    : Math.max(headerHeight + scrambleGap + 58, clockInset);
-  const maxScrambleHeight = clockTop - headerHeight - scrambleGap;
+  const clockTop = isImmersed ? 0 : Math.max(scrambleTop + 58, clockInset);
+  const maxScrambleHeight = clockTop - scrambleTop;
   const fontSize = compactGuide
     ? Math.min(
         preferredSize,
@@ -1016,15 +1064,18 @@ export function Timer({
         </GestureDetector>
         {!isImmersed && (
           <>
-            <View style={styles.header} pointerEvents="box-none">
+            <View
+              style={[styles.header, { width: timerWidth }]}
+              pointerEvents="box-none"
+            >
               <Pressable
                 disabled={!!guide}
-                onPress={() => (training ? onExit() : setSheet("sessions"))}
+                onPress={() => (training ? onExit() : openPicker("sessions"))}
                 accessibilityRole="button"
                 accessibilityLabel={
                   training ? "Back to training" : `Session: ${session.name}`
                 }
-                accessibilityState={{ expanded: sheet === "sessions" }}
+                accessibilityState={{ expanded: picker === "sessions" }}
                 style={[styles.sessionSelector, { flexShrink: 1 }]}
               >
                 <EventIcon event={event} size={24} />
@@ -1043,7 +1094,7 @@ export function Timer({
                 </Text>
                 {!training && !guide && (
                   <Ionicons
-                    name={sheet === "sessions" ? "chevron-up" : "chevron-down"}
+                    name={picker === "sessions" ? "chevron-up" : "chevron-down"}
                     size={16}
                     color={color.ink}
                   />
@@ -1058,7 +1109,7 @@ export function Timer({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="New session"
-                  onPress={() => setSheet("create")}
+                  onPress={() => openPicker("create")}
                   disabled={!!guide && guide.step !== "create"}
                   style={[
                     styles.icon,
@@ -1091,9 +1142,9 @@ export function Timer({
             <ScrollView
               key={scramble}
               style={{
-                marginTop: scrambleGap,
+                marginTop: scrambleTop - headerHeight,
                 maxHeight: maxScrambleHeight,
-                width: room ? "60%" : "100%",
+                width: timerWidth,
                 flexGrow: 0,
               }}
               contentContainerStyle={{ paddingHorizontal: 18 }}
@@ -1225,21 +1276,6 @@ export function Timer({
                 : ""}
             </Text>
           )}
-          {guide &&
-            !showInspection &&
-            (phase === "running" ||
-              phase === "ready" ||
-              phase === "holding") && (
-              <Text style={[ui.text, { color: clockColor }]}>
-                {phase === "running"
-                  ? "Tap to stop"
-                  : phase === "ready"
-                    ? "Release to start"
-                    : inspect && !showInspection
-                      ? "Release to inspect"
-                      : "Keep holding"}
-              </Text>
-            )}
           {guide?.step === "swipe" && !!scramble && (
             <Text style={[ui.text, { color: color.accent }]}>
               Swipe right →
@@ -1260,16 +1296,38 @@ export function Timer({
               minute limit
             </Text>
           )}
-          {!isImmersed &&
-            !fmc &&
-            !last &&
-            phase === "idle" &&
-            !!scramble &&
-            (!guide || guide.step === "time" || guide.step === "inspect") && (
-              <Text style={ui.subtitle}>
-                {inspect ? "Tap to inspect" : "Hold until green, then release"}
-              </Text>
-            )}
+          {/* The hint starts below the clock without affecting its center. */}
+          <View style={{ width: "100%", height: 0 }}>
+            {guide &&
+              !showInspection &&
+              (phase === "running" ||
+                phase === "ready" ||
+                phase === "holding") && (
+                <Text
+                  style={[ui.text, styles.startHint, { color: clockColor }]}
+                >
+                  {phase === "running"
+                    ? "Tap to stop"
+                    : phase === "ready"
+                      ? "Release to start"
+                      : inspect
+                        ? "Release to inspect"
+                        : "Keep holding"}
+                </Text>
+              )}
+            {!isImmersed &&
+              !fmc &&
+              !last &&
+              phase === "idle" &&
+              !!scramble &&
+              (!guide || guide.step === "time" || guide.step === "inspect") && (
+                <Text style={[ui.subtitle, styles.startHint]}>
+                  {inspect
+                    ? "Tap to inspect"
+                    : "Hold until green, then release"}
+                </Text>
+              )}
+          </View>
           {showInspection && (
             <Text style={[ui.subtitle, { marginTop: 16, textAlign: "center" }]}>
               {inspection >= 15000
@@ -1423,6 +1481,7 @@ export function Timer({
           </Text>
         )}
       </View>
+      <AchievementBanner timerWidth={timerWidth} />
       {sheet === "batch" && (
         <SetSheet
           set={batch.set}
@@ -1504,15 +1563,6 @@ export function Timer({
             </Text>
           )}
         </Sheet>
-      )}
-      {(sheet === "sessions" || sheet === "create") && (
-        <SessionPicker
-          store={store}
-          update={update}
-          create={sheet === "create"}
-          guided={!!guide}
-          close={() => setSheet(null)}
-        />
       )}
       {sheet === "stats" && (
         <Sheet
@@ -1650,7 +1700,7 @@ export function Timer({
           title={
             selectedSolve.details?.event === "333fm"
               ? `Fewest Moves · ${formatTime(selectedSolve.timeMs)}`
-              : `Solve · ${formatTime(resultMs(selectedSolve))}`
+              : `Solve · ${solveTitle(selectedSolve)}`
           }
           closeLabel={
             selectedSolve.details?.event === "333fm" ? "Done" : "Cancel"
@@ -1818,4 +1868,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   clock: { fontFamily: "Digital", fontSize: 78, letterSpacing: -3 },
+  startHint: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    textAlign: "center",
+  },
 });
