@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import * as Clipboard from "expo-clipboard";
+import { useCopy } from "./useCopy";
 import {
   FewestMovesDraft,
   MultiBlindSet,
@@ -158,9 +158,14 @@ export function SetSheet({
   const [text, setText] = useState(String(set.count));
   const count = Number(text);
   const valid = Number.isSafeInteger(count) && count >= 2;
-  const [notice, notify] = useState("");
+  const { copy, holdToCopy, feedback } = useCopy();
   return (
-    <Sheet title="Multi-Blind" onClose={close} closeLabel="Done">
+    <Sheet
+      overlay={feedback}
+      title="Multi-Blind"
+      onClose={close}
+      closeLabel="Done"
+    >
       <Text style={ui.label}>CUBES TO ATTEMPT</Text>
       <View style={ui.row}>
         <TextInput
@@ -195,11 +200,9 @@ export function SetSheet({
             <Button
               title="Copy all"
               onPress={() =>
-                Clipboard.setStringAsync(
+                void copy(
                   set.scrambles.map((s, i) => `${i + 1}. ${s}`).join("\n"),
-                ).then(
-                  () => notify("Scrambles copied."),
-                  () => notify("Could not copy scrambles."),
+                  "Scrambles copied.",
                 )
               }
             />
@@ -208,10 +211,10 @@ export function SetSheet({
               onPress={() => apply(resizeSet(set.count))}
             />
           </View>
-          {!!notice && <Text style={ui.subtitle}>{notice}</Text>}
           {set.scrambles.map((s, i) => (
             <Pressable
               key={s}
+              {...holdToCopy(s)}
               accessibilityRole="button"
               accessibilityLabel={`Show cube ${i + 1}`}
               onPress={() => choose(i)}
@@ -222,7 +225,9 @@ export function SetSheet({
               }}
             >
               <Text style={ui.label}>CUBE {i + 1}</Text>
-              <Text style={[ui.text, { lineHeight: 22 }]}>{s}</Text>
+              <Text selectable={false} style={[ui.text, { lineHeight: 22 }]}>
+                {s}
+              </Text>
             </Pressable>
           ))}
         </>
@@ -243,6 +248,7 @@ export function TournamentAttempt({
   haptics: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const { holdToCopy, feedback } = useCopy();
   const startedAt = draft.startedAt!;
   const limit = draft.event === "333fm" ? HOUR : multiLimit(draft.count);
   const deadline = startedAt + limit;
@@ -388,9 +394,14 @@ export function TournamentAttempt({
         )}
         <View style={[ui.card, { marginBottom: 0 }]}>
           <Text style={ui.label}>SCRAMBLE</Text>
-          <Text selectable style={[ui.text, { fontSize: 18, lineHeight: 28 }]}>
-            {draft.scramble}
-          </Text>
+          <Pressable {...holdToCopy(draft.scramble)}>
+            <Text
+              selectable={false}
+              style={[ui.text, { fontSize: 18, lineHeight: 28 }]}
+            >
+              {draft.scramble}
+            </Text>
+          </Pressable>
         </View>
         <View>
           <View style={ui.between}>
@@ -456,6 +467,7 @@ export function TournamentAttempt({
           Your draft is saved automatically and submitted when time runs out.
         </Text>
       </ScrollView>
+      {feedback}
     </KeyboardAvoidingView>
   );
 }

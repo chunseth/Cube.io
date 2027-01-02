@@ -1,4 +1,7 @@
-import { Solve, Store } from "./models";
+import { Session, Solve, Store } from "./models";
+import { eventOf, events } from "./events";
+import { scoreDescription } from "./eventMilestones";
+import { scrambleText } from "./tournament";
 import { formatTime, resultMs } from "./statistics";
 
 type TimedResult = Pick<Solve, "timeMs" | "penalty">;
@@ -14,6 +17,30 @@ export const solveTitle = (solve: TimedResult) => {
     ? `${result} (${formatTime(solve.timeMs)} +2)`
     : result;
 };
+
+export const dateText = (date: number) =>
+  new Date(date).toLocaleString([], {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
+export function solveText(solve: Solve, session: Session) {
+  const event = eventOf(session);
+  const lines = [
+    solveTitle(solve),
+    `${events[event]} · ${dateText(solve.createdAt)}`,
+  ];
+  if (solve.score) lines.push(scoreDescription(event, solve));
+  lines.push(
+    solve.details?.event === "333mbf" ? "Scrambles:" : "Scramble:",
+    scrambleText(solve),
+  );
+  if (solve.details?.event === "333fm")
+    lines.push(`Solution: ${solve.details.solution}`);
+  lines.push(`Session: ${session.name}`);
+  if (solve.comment) lines.push(`Comment: ${solve.comment}`);
+  return lines.join("\n");
+}
 
 export function selectSolves(
   solves: Solve[],

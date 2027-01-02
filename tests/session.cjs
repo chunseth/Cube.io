@@ -1,7 +1,13 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { selectSolves, moveSolve, removeSolve, solveTime, solveTitle } =
-  require("../scripts/load-domain.cjs")("solveList");
+const {
+  selectSolves,
+  moveSolve,
+  removeSolve,
+  solveTime,
+  solveTitle,
+  solveText,
+} = require("../scripts/load-domain.cjs")("solveList");
 const {
   sessionNameSuggestion,
   SESSION_NAME_LIMIT,
@@ -75,6 +81,40 @@ const solve = (id, timeMs, createdAt, penalty = "none", comment = "") => ({
 const a = solve("a", 10000, 1, "+2", "Good cross");
 const b = solve("b", 11000, 3);
 const c = solve("c", 9000, 2, "DNF");
+test("copying a solve keeps the penalty, event, scramble, session and comment", () => {
+  const text = solveText(a, { id: "main", name: "Practice", event: "333" });
+  const date = new Date(a.createdAt).toLocaleString([], {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  assert.equal(
+    text,
+    `12.00 (10.00 +2)\n3×3 · ${date}\nScramble:\nR U R'\nSession: Practice\nComment: Good cross`,
+  );
+});
+
+test("full solve copies include every Multi-Blind scramble or the written Fewest Moves solution", () => {
+  const multi = {
+    ...b,
+    details: { event: "333mbf", scrambles: [b.scramble, "U2 F'"] },
+    score: { event: "333mbf", solved: 2, attempted: 2 },
+  };
+  const fmc = {
+    ...b,
+    details: { event: "333fm", solution: "R U' R'" },
+  };
+  assert.ok(
+    solveText(multi, { event: "333mbf", name: "Blind" }).endsWith(
+      "2/2 · 2 pts\nScrambles:\n1. R U R'\n2. U2 F'\nSession: Blind",
+    ),
+  );
+  assert.ok(
+    solveText(fmc, { event: "333fm", name: "Practice" }).endsWith(
+      "Scramble:\nR U R'\nSolution: R U' R'\nSession: Practice",
+    ),
+  );
+});
+
 const options = {
   query: "",
   sort: "date",

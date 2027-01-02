@@ -11,18 +11,19 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import * as Clipboard from "expo-clipboard";
+import { useCopy } from "./useCopy";
 import { Penalty, Solve, Store } from "../domain/models";
 import { zbllAttemptNames } from "../domain/zbllTraining";
 import {
+  dateText,
   moveSolve,
   selectSolves,
+  solveText,
   solveTime,
   solveTitle,
 } from "../domain/solveList";
 import { best, formatTime } from "../domain/statistics";
 import { CubePicker } from "./Tournament";
-import { scrambleText } from "../domain/tournament";
 import { PuzzlePreview } from "./Puzzle";
 import { ScoreEntry } from "./EventGoals";
 import { SessionPicker } from "./SessionPicker";
@@ -33,11 +34,6 @@ import { useDeleteSolve } from "./useDeleteSolve";
 import { color, ui } from "./theme";
 import { useResponsiveLayout } from "./responsive";
 
-const dateText = (date: number) =>
-  new Date(date).toLocaleString([], {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
 export function SessionScreen({
   onReview,
   store,
@@ -48,10 +44,14 @@ export function SessionScreen({
   update: (fn: (s: Store) => Store) => void;
 }) {
   const layout = useResponsiveLayout();
-  const solveColumns =
-    layout.width >= 1000 ? 6 : layout.wide ? 5 : layout.width < 390 ? 2 : 3;
-  const solveTileWidth =
-    (layout.width - layout.padding * 2 - (solveColumns - 1) * 8) / solveColumns;
+  const gridWidth = layout.width - layout.padding * 2;
+  // Keep minute-long times and a separate 44-point copy target on one row.
+  const minTileWidth = 142;
+  const solveColumns = Math.max(
+    1,
+    Math.min(6, Math.floor((gridWidth + 8) / (minTileWidth + 8))),
+  );
+  const solveTileWidth = (gridWidth - (solveColumns - 1) * 8) / solveColumns;
   const session =
     store.sessions.find((s) => s.id === store.activeSessionId) ??
     store.sessions[0];
@@ -70,6 +70,8 @@ export function SessionScreen({
   const [panel, setPanel] = useState<"filter" | "sessions" | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [cube, setCube] = useState(0);
+  const [showCopy, setShowCopy] = useState(false);
+  const { copy, feedback } = useCopy(selectedId);
   const [moving, setMoving] = useState(false);
   const [notice, setNotice] = useState("");
   const owner = store.sessions.find((s) =>
@@ -78,6 +80,7 @@ export function SessionScreen({
   const solve = owner?.solves.find((s) => s.id === selectedId);
   const set =
     solve?.details?.event === "333mbf" ? solve.details.scrambles : null;
+  const scramble = set?.[cube] ?? solve?.scramble ?? "";
   const visible = useMemo(
     () =>
       selectSolves(session.solves, {
@@ -111,30 +114,23 @@ export function SessionScreen({
     Keyboard.dismiss();
     setSelectedId(null);
     setCube(0);
+    setShowCopy(false);
     setMoving(false);
     setNotice("");
   };
   const deletion = useDeleteSolve(update, close);
-  const solveText = () =>
-    solve && owner
-      ? `${solveTitle(solve)}\n${events[eventOf(owner)]} · ${dateText(solve.createdAt)}\n${solve.score ? scoreDescription(eventOf(owner), solve) + "\n" : ""}Scramble${set ? "s" : ""}:\n${scrambleText(solve)}${solve.details?.event === "333fm" ? "\nSolution: " + solve.details.solution : ""}\nSession: ${owner.name}${solve.comment ? `\nComment: ${solve.comment}` : ""}`
-      : "";
-  const action = async (kind: "copy" | "share") => {
+  const share = async () => {
+    if (!solve || !owner) return;
     Keyboard.dismiss();
+    const text = solveText(solve, owner);
     try {
-      if (kind === "copy") {
-        await Clipboard.setStringAsync(solveText());
-        setNotice("Solve copied.");
-      } else if (
-        Platform.OS === "web" &&
-        typeof navigator !== "undefined" &&
-        navigator.share
-      )
-        await navigator.share({ text: solveText() });
-      else if (Platform.OS === "web") {
-        await Clipboard.setStringAsync(solveText());
-        setNotice("Sharing is unavailable in this browser. Solve copied.");
-      } else await Share.share({ message: solveText() });
+      if (Platform.OS !== "web") await Share.share({ message: text });
+      else if (navigator.share) await navigator.share({ text });
+      else
+        await copy(
+          text,
+          "Sharing is unavailable in this browser. Solve copied.",
+        );
     } catch {
       setNotice("Could not complete that action. Please try again.");
     }
@@ -147,7 +143,9 @@ export function SessionScreen({
         showsHorizontalScrollIndicator={false}
         data={visible}
         numColumns={solveColumns}
-        columnWrapperStyle={{ justifyContent: "space-between" }}
+        columnWrapperStyle={
+          solveColumns > 1 ? { justifyContent: "space-between" } : undefined
+        }
         keyExtractor={(s) => s.id}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -245,46 +243,78 @@ export function SessionScreen({
           </View>
         }
         renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`View solve ${solveTitle(item)}`}
-            onPress={() => {
-              setSelectedId(item.id);
-              setNotice("");
-            }}
+          <View
             style={[
               ui.card,
               {
                 width: solveTileWidth,
                 ...(onReview ? ui.selected : {}),
-                minHeight: 38,
-                paddingHorizontal: 6,
-                paddingVertical: 2,
+                flexDirection: "row",
+                padding: 0,
                 marginBottom: 6,
                 borderRadius: 12,
-                alignItems: "center",
-                justifyContent: "center",
               },
             ]}
           >
-            <Text
-              adjustsFontSizeToFit
-              numberOfLines={1}
-              style={[ui.text, { fontFamily: "Digital", fontSize: 20 }]}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`View solve ${solveTitle(item)}`}
+              onPress={() => {
+                setSelectedId(item.id);
+                setNotice("");
+              }}
+              style={{
+                flex: 1,
+                minHeight: 44,
+                paddingLeft: 6,
+                paddingVertical: 2,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
             >
-              {solveTime(item)}
-            </Text>
-            {caseNames?.has(item.id) && (
-              <Text style={[ui.badge, { marginBottom: 4 }]}>
-                {caseNames.get(item.id)}
+              <Text
+                adjustsFontSizeToFit
+                numberOfLines={1}
+                style={[
+                  ui.text,
+                  {
+                    fontFamily: "Digital",
+                    fontSize: solveTileWidth < 156 ? 18 : 20,
+                  },
+                ]}
+              >
+                {solveTime(item)}
               </Text>
+              {caseNames?.has(item.id) && (
+                <Text style={[ui.badge, { marginBottom: 4 }]}>
+                  {caseNames.get(item.id)}
+                </Text>
+              )}
+              {scoredEvent(event) && (
+                <Text style={ui.subtitle}>{scoreDescription(event, item)}</Text>
+              )}
+            </Pressable>
+            {!onReview && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Copy solve ${solveTitle(item)}`}
+                onPress={() =>
+                  void copy(solveText(item, session), "Solve copied.")
+                }
+                style={({ pressed }) => ({
+                  width: 44,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: pressed ? 0.5 : 1,
+                })}
+              >
+                <Ionicons name="copy-outline" size={17} color={color.accent} />
+              </Pressable>
             )}
-            {scoredEvent(event) && (
-              <Text style={ui.subtitle}>{scoreDescription(event, item)}</Text>
-            )}
-          </Pressable>
+          </View>
         )}
       />
+      {!solve && feedback}
       {panel === "sessions" && (
         <SessionPicker
           store={store}
@@ -338,6 +368,7 @@ export function SessionScreen({
       {solve && owner && (
         <Sheet
           title={solveTitle(solve)}
+          overlay={feedback}
           closeLabel="Done"
           onClose={() => {
             close();
@@ -374,18 +405,42 @@ export function SessionScreen({
             )}
             <Text style={[ui.label, { marginTop: 24 }]}>SCRAMBLE</Text>
             {set && (
-              <CubePicker count={set.length} index={cube} select={setCube} />
+              <CubePicker
+                count={set.length}
+                index={cube}
+                select={(index) => {
+                  setCube(index);
+                  setShowCopy(false);
+                }}
+              />
             )}
-            <Text selectable style={[ui.text, { lineHeight: 25 }]}>
-              {set?.[cube] ?? solve.scramble}
-            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Show or hide the Copy scramble button"
+              accessibilityState={{ expanded: showCopy }}
+              disabled={!scramble || !!onReview}
+              onPress={() => setShowCopy(!showCopy)}
+              style={{ minHeight: 44, justifyContent: "center" }}
+            >
+              <Text selectable={false} style={[ui.text, { lineHeight: 25 }]}>
+                {scramble}
+              </Text>
+            </Pressable>
+            {showCopy && !!scramble && (
+              <View style={{ alignSelf: "flex-start", marginTop: 8 }}>
+                <Button
+                  title="Copy scramble"
+                  onPress={() => void copy(scramble, "Scramble copied.")}
+                />
+              </View>
+            )}
             <Text style={[ui.label, { marginTop: 24 }]}>SCRAMBLE PREVIEW</Text>
             <View style={[ui.card, { alignItems: "center" }]}>
               <PuzzlePreview
                 event={eventOf(owner)}
                 bright={store.preferences.bright}
                 key={cube}
-                notation={set?.[cube] ?? solve.scramble}
+                notation={scramble}
                 size={Math.min(300, layout.width - layout.padding * 2 - 42)}
               />
             </View>
@@ -409,12 +464,11 @@ export function SessionScreen({
                 <View style={ui.row}>
                   <Button
                     title="Copy solve"
-                    onPress={() => void action("copy")}
+                    onPress={() =>
+                      void copy(solveText(solve, owner), "Solve copied.")
+                    }
                   />
-                  <Button
-                    title="Share solve"
-                    onPress={() => void action("share")}
-                  />
+                  <Button title="Share solve" onPress={() => void share()} />
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Delete solve"

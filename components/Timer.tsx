@@ -86,6 +86,7 @@ import {
 import { xRotationHint } from "../domain/lastLayer";
 import { Button, Sheet } from "./common";
 import { useResponsiveLayout } from "./responsive";
+import { useCopy } from "./useCopy";
 import { useDeleteSolve } from "./useDeleteSolve";
 
 import { color, ui } from "./theme";
@@ -348,6 +349,7 @@ function SessionTimer({
   const [sheet, setSheet] = useState<
     "batch" | "stats" | "cube" | "entry" | "actions" | null
   >(null);
+  const { holdToCopy, feedback } = useCopy(scramble);
   const deletion = useDeleteSolve(update, () => {
     setSheet(null);
     setSelectedSolve(null);
@@ -1223,6 +1225,9 @@ function SessionTimer({
                           ? "Choose learned cases"
                           : "Expand scramble"
                     }
+                    {...(scramble && !failed && !guide
+                      ? holdToCopy(scramble)
+                      : {})}
                     disabled={
                       guide ? !failed : !scramble && !failed && !practiceType
                     }
@@ -1237,6 +1242,7 @@ function SessionTimer({
                     }
                   >
                     <Text
+                      selectable={false}
                       style={[
                         ui.text,
                         {
@@ -1508,6 +1514,7 @@ function SessionTimer({
             )}
           </View>
         )}
+        {!isImmersed && !sheet && feedback}
         {!isImmersed && !!error && (
           <Text
             pointerEvents="none"
@@ -1544,6 +1551,7 @@ function SessionTimer({
       {sheet === "cube" && (
         <Sheet
           title={training ? training.name : events[event] + " scramble"}
+          overlay={feedback}
           closeLabel="Done"
           onClose={() => setSheet(null)}
         >
@@ -1564,20 +1572,22 @@ function SessionTimer({
             {preview(Math.min(490, viewport.width - 64, windowHeight * 0.64))}
           </View>
           {(multi || rotationHint || scramble.length > 65) && (
-            <Text
-              selectable
-              style={[
-                ui.text,
-                {
-                  textAlign: "center",
-                  lineHeight: 25,
-                  fontSize: 17,
-                  marginTop: 12,
-                },
-              ]}
-            >
-              {scramble}
-            </Text>
+            <Pressable {...holdToCopy(scramble)}>
+              <Text
+                selectable={false}
+                style={[
+                  ui.text,
+                  {
+                    textAlign: "center",
+                    lineHeight: 25,
+                    fontSize: 17,
+                    marginTop: 12,
+                  },
+                ]}
+              >
+                {scramble}
+              </Text>
+            </Pressable>
           )}
           {rotationHint && (
             <Text style={[ui.subtitle, { textAlign: "center", marginTop: 4 }]}>
@@ -1748,6 +1758,7 @@ function SessionTimer({
       )}
       {sheet === "actions" && selectedSolve && (
         <Sheet
+          overlay={feedback}
           title={
             selectedSolve.details?.event === "333fm"
               ? `Fewest Moves · ${formatTime(selectedSolve.timeMs)}`
@@ -1804,15 +1815,17 @@ function SessionTimer({
                 : "SCRAMBLE"}
             </Text>
           )}
-          <Text
-            selectable
-            style={[
-              ui.subtitle,
-              { marginTop: selectedSolve.details ? 4 : 20, marginBottom: 16 },
-            ]}
-          >
-            {scrambleText(selectedSolve)}
-          </Text>
+          <Pressable {...holdToCopy(scrambleText(selectedSolve))}>
+            <Text
+              selectable={false}
+              style={[
+                ui.subtitle,
+                { marginTop: selectedSolve.details ? 4 : 20, marginBottom: 16 },
+              ]}
+            >
+              {scrambleText(selectedSolve)}
+            </Text>
+          </Pressable>
           {!guide && (
             <Button
               title="Delete solve"
